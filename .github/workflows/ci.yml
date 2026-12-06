@@ -77,11 +77,11 @@ jobs:
       gates_passed: ${{ steps.run.outputs.passed }}
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: aegis-cl-psi -> target
-          save-if: "true"
+      - name: Select preinstalled stable Rust
+        run: |
+          rustup run stable rustc --version
+          rustup run stable cargo --version
+          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
 
       - name: Run gate suite (never --all-features)
         id: run
@@ -110,10 +110,11 @@ jobs:
     needs: membrane
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: aegis-runtime -> target
+      - name: Select preinstalled stable Rust
+        run: |
+          rustup run stable rustc --version
+          rustup run stable cargo --version
+          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
 
       - name: Build + test
         run: cd aegis-runtime && cargo build && cargo test
@@ -233,14 +234,12 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: llvm-tools-preview
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            aegis-cl-psi -> target
-            aegis-runtime -> target
+      - name: Select preinstalled stable Rust
+        run: |
+          rustup run stable rustc --version
+          rustup run stable cargo --version
+          rustup component add --toolchain stable llvm-tools-preview
+          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
 
       - name: Install cargo-llvm-cov
         run: cargo install cargo-llvm-cov --locked
