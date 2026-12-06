@@ -1,0 +1,83 @@
+# Dependabot version updates.
+# Security updates are handled separately by GitHub: they open PRs for alerts
+# as soon as a fix exists. This file adds a weekly batch of routine updates,
+# grouped so each ecosystem produces one PR instead of dozens.
+# Major versions are left out of the groups, so each one gets its own PR and is
+# reviewed as the breaking change it may be.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/aegisomega-webgpu"
+      - "/cockpit"
+      - "/cockpit/server"
+      - "/content-calendar"
+      - "/enterprise"
+      - "/hook-generator"
+      - "/hub"
+      - "/packages/shared"
+      - "/platform-picker"
+      - "/sovereign-omega-v2"
+      - "/sovereign-omega-v2/mcp-server"
+      - "/studio"
+      - "/tactical"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directories:
+      - "/aegis-cl-psi"
+      - "/aegis-runtime"
+      - "/crates/constitutional-substrate"
+      - "/sovereign-omega-v2"
+      - "/verifiable/cross_language/rust_rechain"
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      cargo-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directories:
+      - "/agents"
+      - "/packages/aegis-interface"
+      - "/packages/aegis-py"
+      - "/sovereign-omega-v2"
+      - "/sovereign-omega-v2/python"
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      pip-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: docker
+    directories:
+      - "/aegis-cl-psi/deploy"
+      - "/cockpit"
+      - "/content-calendar"
+      - "/hook-generator"
+      - "/hub"
+      - "/platform-picker"
+      - "/sovereign-omega-v2"
+      - "/studio"
+      - "/vertex"
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
