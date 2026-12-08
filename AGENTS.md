@@ -19,6 +19,21 @@ If the recorded SHA differs or evidence is unavailable, mark the lane
 files are currently a **draft PR #732 candidate**; agents on protected main
 do not automatically receive them. This step confers no authorization.
 
+## Research continuity (candidate, #734 / #741)
+
+Before proposing new research, use the existing shared handoff and current
+`PROBOJ.md`; do not infer that a missing result is new work. Run
+`python3 scripts/asset_inventory.py --research-context` on Codex or another
+host. Claude's synchronous SessionStart hook emits the same bounded orientation.
+An explicitly authorized private directory can be mounted as
+`AEGIS_RESEARCH_CONTEXT_DIR` (see the shared handoff). Otherwise locate the
+relevant sources by title through authorized connectors. Read task-relevant
+records and exact current evidence; preserve negative results and open goals.
+HOLD_RESEARCH_CONTEXT_UNKNOWN means missing or invalid local context, not
+evidence of absence. Local consistency is not live freshness, scientific
+verification, authorization or memory admission. Never commit private files
+or expose their content in automatic logs.
+
 ## 1. Before you write anything
 
 ```bash

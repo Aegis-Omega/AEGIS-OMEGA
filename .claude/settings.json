@@ -30,6 +30,16 @@
         "hooks": [
           {
             "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR:-$PWD}/scripts/asset_inventory.py\" --session-start",
+            "timeout": 10,
+            "statusMessage": "AEGIS: research continuity"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
             "command": "bash \"${CLAUDE_PROJECT_DIR:-$PWD}/.claude/hooks/session-start.sh\"",
             "async": true,
             "timeout": 300,

@@ -40,3 +40,25 @@ The 15 negative/positive test cases were executed locally from exact-byte-matche
 Record exact repo and PR/Issue, current 40-character head and parent/base, touched paths/blob hashes, negative control/falsifier, executed test and CI evidence, admission/merge status, observed deployment endpoint (or `UNKNOWN`), any shared-file overlap, and one next responsible work item. Reuse `scripts/holon_contract.py`, `scripts/holon_gate.py` and the #743 receipt lane as applicable; do not grant authority from a coordination JSON file.
 
 **Safety:** no auto-merge, branch deletion, release, payment, signer change, secret/credential mutation, permission expansion, or proof promotion. Operator approval plus existing protected-main and external approval gates remain required.
+
+## Research continuity — 2026-12-08 candidate
+
+Reuse the existing CORPUS_MINDMAP, Canonical Timeline and Lineage, Unified
+Enterprise Control Index, Claims and Evidence Verification Registry,
+Secure Cross-Provider Handoff and Quantum Frontier RAW VERIFIED handoff.
+Resolve current PROBOJ from the authorized Drive/Library, not a public copy.
+For an authorized private local mount, use AEGIS_RESEARCH_CONTEXT_DIR with
+CLAUDE_HANDOFF.json, AEGIS_QUANTUM_RAW_BYTES_VERIFIED_LEDGER_V1.json,
+AEGIS_QUANTUM_DAG_V1.json, AEGIS_QUANTUM_FRONTIER_EVIDENCE_ATLAS_V1.zip,
+PROBOJ.md and SHA256SUMS. Do not commit these private contents.
+The inventory checks local structure, DAG acyclicity, atlas hash against the
+handoff and checkpoint hash against the local manifest. It emits only bounded
+status/counts and fixed routing text. No live connector freshness or source
+authenticity is inferred. The hook is advisory, not a security enforcement gate.
+For other hosts run `python3 scripts/asset_inventory.py --research-context`;
+read relevant source records only through authorized access.
+Local fixture: existing 18 inventory tests plus 17 continuity regressions
+passed; local corpus orientation checked the actual handoff/ledger/DAG and
+checkpoint bytes. Tests are not independent review or native-provider rollout.
+No automatic scientific promotion, lesson admission or action authority.
+

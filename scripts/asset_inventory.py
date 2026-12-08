@@ -131,12 +131,199 @@ def inventory(root: Path, task: str, limit: int = 20) -> dict:
     }
 
 
+# These are existing private handoff artifacts, not a second corpus registry.
+# Only an explicitly mounted, authorized directory is read. Never emit its
+# path, arbitrary strings, documents, identifiers, or raw hashes to hook logs.
+CONTEXT_ENV = "AEGIS_RESEARCH_CONTEXT_DIR"
+CONTEXT_FILES = {
+    "handoff": "CLAUDE_HANDOFF.json",
+    "ledger": "AEGIS_QUANTUM_RAW_BYTES_VERIFIED_LEDGER_V1.json",
+    "dag": "AEGIS_QUANTUM_DAG_V1.json",
+    "atlas": "AEGIS_QUANTUM_FRONTIER_EVIDENCE_ATLAS_V1.zip",
+    "checkpoint": "PROBOJ.md",
+}
+CONTEXT_LIMIT = 2 * 1024 * 1024
+CONTEXT_ROUTE = (
+    "Research continuity: use the existing CORPUS_MINDMAP, Canonical Timeline, "
+    "Unified Enterprise Control Index, Claims and Evidence Verification Registry, "
+    "Secure Cross-Provider Handoff, Quantum Frontier RAW VERIFIED handoff and "
+    "current PROBOJ before proposing new research. The shared handoff locates "
+    "the authorized Drive/Library sources. When the private "
+    "AEGIS_RESEARCH_CONTEXT_DIR is mounted, read its PROBOJ.md and relevant "
+    "handoff records; otherwise use the authorized connector by source title. "
+    "Check exact current source/receipt identity; preserve prior falsifiers. "
+    "Missing access is UNKNOWN, not proof of absence. No automatic admission, "
+    "scientific promotion, permission or action authority."
+)
+
+
+def _context_bytes(root: Path, name: str) -> bytes:
+    # Fixed basenames only. Non-regular files (including FIFO and symlinks)
+    # cannot block startup or redirect the read to unrelated private files.
+    import os
+    import stat
+    if name not in (*CONTEXT_FILES.values(), "SHA256SUMS"):
+        raise ValueError("unknown context artifact")
+    path = root / name
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("context artifact unavailable")
+    fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
+                 | getattr(os, "O_NONBLOCK", 0))
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= CONTEXT_LIMIT:
+            raise ValueError("context artifact outside bounds")
+        raw = stream.read(CONTEXT_LIMIT + 1)
+    if len(raw) != info.st_size or len(raw) > CONTEXT_LIMIT:
+        raise ValueError("context artifact changed or exceeds bound")
+    return raw
+
+
+def _context_json(raw: bytes, schema_key: str, schema: str) -> dict:
+    # The existing shared-state audit has the same strict JSON policy.
+    from shared_state_audit import _reject_duplicate_keys, _reject_constant
+    doc = json.loads(raw, object_pairs_hook=_reject_duplicate_keys,
+                     parse_constant=_reject_constant)
+    if not isinstance(doc, dict) or doc.get(schema_key) != schema:
+        raise ValueError("unknown context schema")
+    return doc
+
+
+def research_context(root: Path | None) -> dict:
+    """Inspect local locator bytes; never interpret stored claims as verified.
+
+    The handoff/manifest hashes are consistency checks, not trusted signatures.
+    No external connector was searched, no document was admitted to memory,
+    and no action is authorized by this receipt. An unmounted directory is
+    UNKNOWN. Keep the entire raw corpus out of automatically injected context.
+    """
+    out = {"authority_effect": "NONE", "admission": "NOT_VERIFIED",
+           "live_source_freshness": "NOT_VERIFIED", "external_coverage": "NOT_INSPECTED",
+           "disposition": "HOLD_RESEARCH_CONTEXT_UNKNOWN",
+           "artifacts": {name: "UNKNOWN" for name in CONTEXT_FILES},
+           "handoff_entries": None, "ledger_reported_entries": None,
+           "dag_nodes": None, "dag_edges": None}
+    if root is None:
+        return out
+    errors = (OSError, ValueError, TypeError, KeyError, UnicodeError, RecursionError)
+    handoff = None
+    try:
+        h = _context_json(_context_bytes(root, CONTEXT_FILES["handoff"]),
+                          "schema", "AEGIS_QUANTUM_CLAUDE_HANDOFF_V1")
+        rows = h["files"]
+        if (not isinstance(rows, list) or not 0 < len(rows) <= 1000
+                or not all(isinstance(r, dict) and isinstance(r.get("file"), str)
+                           and re.fullmatch(r"[0-9a-f]{64}", r.get("sha256", ""))
+                           for r in rows)
+                or len({r["file"] for r in rows}) != len(rows)):
+            raise ValueError("invalid handoff entries")
+        handoff = {r["file"]: r["sha256"] for r in rows}
+        out["handoff_entries"] = len(rows)
+        out["artifacts"]["handoff"] = "HISTORICAL_LOCATOR_PARSED"
+    except errors:
+        out["artifacts"]["handoff"] = "UNKNOWN_OR_INVALID"
+    try:
+        if handoff is None:
+            raise ValueError("missing handoff")
+        name = CONTEXT_FILES["atlas"]
+        if hashlib.sha256(_context_bytes(root, name)).hexdigest() != handoff[name]:
+            raise ValueError("atlas mismatch")
+        out["artifacts"]["atlas"] = "LOCAL_HASH_MATCH_TO_HANDOFF"
+    except errors:
+        out["artifacts"]["atlas"] = "UNKNOWN_OR_INVALID"
+    try:
+        ledger = _context_json(_context_bytes(root, CONTEXT_FILES["ledger"]),
+                               "schema", "AEGIS_QUANTUM_RAW_BYTES_VERIFIED_LEDGER_V1")
+        policy, rows = ledger["policy"], ledger["verified"]
+        if (policy["simulation_is_physical_evidence"] is not False
+                or policy["hardware_qpu_claimed"] is not False
+                or not isinstance(rows, list) or not 0 < len(rows) <= 1000
+                or not all(isinstance(r, dict) and isinstance(r.get("id"), str)
+                           and isinstance(r.get("ceiling"), str) for r in rows)
+                or len({r["id"] for r in rows}) != len(rows)):
+            raise ValueError("invalid ledger")
+        out["ledger_reported_entries"] = len(rows)
+        out["artifacts"]["ledger"] = "HISTORICAL_CLAIM_LOCATOR_PARSED"
+    except errors:
+        out["artifacts"]["ledger"] = "UNKNOWN_OR_INVALID"
+    try:
+        dag = _context_json(_context_bytes(root, CONTEXT_FILES["dag"]),
+                            "schema_version", "AEGIS_QUANTUM_DAG_V1")
+        nodes, edges = dag["nodes"], dag["edges"]
+        if (dag["document_status"] != "CANDIDATE" or dag["authority_effect"] != "NONE"
+                or not isinstance(nodes, list) or not isinstance(edges, list)
+                or not 0 < len(nodes) <= 10000 or len(edges) > 20000):
+            raise ValueError("invalid DAG")
+        ids = {n["id"] for n in nodes}
+        edge_ids = {e["id"] for e in edges}
+        if (not all(isinstance(n, str) for n in ids | edge_ids)
+                or len(ids) != len(nodes) or len(edge_ids) != len(edges)):
+            raise ValueError("duplicate DAG identity")
+        successors = {n: [] for n in ids}
+        indegree = dict.fromkeys(ids, 0)
+        for e in edges:
+            a, b = e["source"], e["target"]
+            if a not in ids or b not in ids:
+                raise ValueError("missing DAG endpoint")
+            successors[a].append(b)
+            indegree[b] += 1
+        ready = [n for n in ids if indegree[n] == 0]
+        visited = 0
+        while ready:
+            n = ready.pop()
+            visited += 1
+            for b in successors[n]:
+                indegree[b] -= 1
+                if indegree[b] == 0:
+                    ready.append(b)
+        if visited != len(ids):
+            raise ValueError("cyclic DAG")
+        out["dag_nodes"], out["dag_edges"] = len(nodes), len(edges)
+        out["artifacts"]["dag"] = "HISTORICAL_CANDIDATE_DAG_PARSED"
+    except errors:
+        out["artifacts"]["dag"] = "UNKNOWN_OR_INVALID"
+    try:
+        manifest = _context_bytes(root, "SHA256SUMS").decode("utf-8")
+        hashes = re.findall(r"(?m)^([0-9a-f]{64}) [ *]PROBOJ\.md$", manifest)
+        payload = _context_bytes(root, CONTEXT_FILES["checkpoint"])
+        payload.decode("utf-8")  # Reject malformed text, never inject its contents.
+        if len(hashes) != 1 or hashlib.sha256(payload).hexdigest() != hashes[0]:
+            raise ValueError("checkpoint mismatch")
+        out["artifacts"]["checkpoint"] = "LOCAL_HASH_MATCH_TO_MANIFEST"
+    except errors:
+        out["artifacts"]["checkpoint"] = "UNKNOWN_OR_INVALID"
+    if all(not state.startswith("UNKNOWN") for state in out["artifacts"].values()):
+        out["disposition"] = "LOCAL_LOCATORS_CONSISTENT_REVIEW_REQUIRED"
+    return out
+
+
+def research_context_output(*, hook: bool = False) -> dict:
+    import os
+    path = os.environ.get(CONTEXT_ENV)
+    receipt = research_context(Path(path) if path else None)
+    if not hook:
+        return receipt
+    return {"hookSpecificOutput": {"hookEventName": "SessionStart",
+            "additionalContext": CONTEXT_ROUTE + "\nLocal orientation: " +
+            json.dumps(receipt, sort_keys=True)}}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task")
+    parser.add_argument("task", nargs="?")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--research-context", action="store_true")
+    modes.add_argument("--session-start", action="store_true")
     parser.add_argument("--root", type=Path, default=Path("."))
     parser.add_argument("--limit", type=int, default=20)
     args = parser.parse_args()
+    if args.research_context or args.session_start:
+        if args.task is not None:
+            parser.error("research orientation does not accept a task")
+        print(json.dumps(research_context_output(hook=args.session_start), sort_keys=True))
+        return 0
+    if args.task is None:
+        parser.error("task is required for inventory")
     try:
         receipt = inventory(args.root.resolve(), args.task, args.limit)
     except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
