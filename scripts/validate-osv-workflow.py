@@ -14,8 +14,8 @@ import yaml
 
 RECEIPT_KIND = "AEGIS_OSV_WORKFLOW_STARTUP_RECEIPT_V1"
 EXPECTED_REFS = {
-    "scan-scheduled": "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.3.8",
-    "scan-pr": "google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.3.8",
+    "scan-scheduled": "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932",
+    "scan-pr": "google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932",
 }
 
 
@@ -64,11 +64,20 @@ def validate(path: Path) -> dict[str, Any]:
                 violations.append(
                     f"{job_name} reusable workflow ref mismatch: expected {expected_ref}, got {actual_ref}"
                 )
-            if not isinstance(actual_ref, str) or not re.search(r"@v\d+\.\d+\.\d+$", actual_ref):
-                violations.append(f"{job_name} reusable workflow must use an exact semantic version")
-            scan_args = job.get("with", {}).get("scan-args") if isinstance(job.get("with"), dict) else None
-            if not isinstance(scan_args, str) or "-r" not in scan_args or "--skip-git" not in scan_args:
-                violations.append(f"{job_name} scan-args must include -r and --skip-git")
+            if not isinstance(actual_ref, str) or not re.search(r"@[0-9a-f]{40}$", actual_ref):
+                violations.append(f"{job_name} reusable workflow must use an exact 40-character commit SHA")
+            inputs = job.get("with")
+            if not isinstance(inputs, dict):
+                inputs = {}
+            scan_args = inputs.get("scan-args")
+            if not isinstance(scan_args, str) or scan_args.splitlines() != ["-r", "./"]:
+                violations.append(f"{job_name} scan-args must recursively scan the repository root")
+            if inputs.get("fail-on-vuln") != "true":
+                violations.append(f"{job_name} fail-on-vuln must be true")
+            if set(inputs) != {"scan-args", "fail-on-vuln"}:
+                violations.append(f"{job_name} unexpected reusable workflow inputs")
+            if job.get("permissions") != {"actions": "read", "security-events": "write", "contents": "read"}:
+                violations.append(f"{job_name} permissions must match the startup contract")
     except Exception as exc:
         violations.append(f"workflow parse failure: {type(exc).__name__}: {exc}")
 
