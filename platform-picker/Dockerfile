@@ -2,8 +2,9 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY packages/shared ./packages/shared
+RUN npm ci --prefix packages/shared --include=dev
 COPY platform-picker/package*.json ./platform-picker/
-RUN cd platform-picker && npm ci
+RUN cd platform-picker && npm ci --include=dev
 COPY platform-picker/ ./platform-picker/
 ARG VITE_DASHSCOPE_API_KEY
 ARG VITE_DASHSCOPE_MODEL=qwen-plus

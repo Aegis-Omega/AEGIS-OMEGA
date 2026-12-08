@@ -83,3 +83,8 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+
+  - package-ecosystem: devcontainers
+    directory: "/"
+    schedule:
+      interval: monthly

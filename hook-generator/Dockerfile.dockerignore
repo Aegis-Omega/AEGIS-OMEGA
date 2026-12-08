@@ -1,0 +1,23 @@
+# Root-context build: only this product and shared sources are needed.
+**
+!hook-generator
+!hook-generator/**
+!packages
+packages/*
+!packages/shared
+!packages/shared/**
+
+# Exclude generated files and local credentials after allowlisting inputs.
+**/node_modules
+**/dist
+**/build
+**/.vite
+**/coverage
+**/target
+**/.git
+**/.env
+**/.env.*
+**/.vercel
+**/.DS_Store
+**/__pycache__
+**/*.pyc

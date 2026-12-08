@@ -2,8 +2,9 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY packages/shared ./packages/shared
+RUN npm ci --prefix packages/shared --include=dev
 COPY hook-generator/package*.json ./hook-generator/
-RUN cd hook-generator && npm ci
+RUN cd hook-generator && npm ci --include=dev
 COPY hook-generator/ ./hook-generator/
 ARG VITE_DASHSCOPE_API_KEY
 ARG VITE_DASHSCOPE_MODEL=qwen-plus
