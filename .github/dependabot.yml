@@ -10,6 +10,7 @@ updates:
   - package-ecosystem: npm
     directories:
       - "/"
+      - "/aegis-ccil-verifier"
       - "/aegisomega-webgpu"
       - "/cockpit"
       - "/cockpit/server"
@@ -33,6 +34,7 @@ updates:
 
   - package-ecosystem: cargo
     directories:
+      - "/"
       - "/aegis-cl-psi"
       - "/aegis-runtime"
       - "/crates/constitutional-substrate"
