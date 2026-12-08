@@ -675,6 +675,29 @@ def _public_blockers(blockers):
     return [_public_enum(value, _PUBLIC_BLOCKERS, "HOLD_UNVERIFIED_MAIN")
             for value in blockers]
 
+_PUBLIC_REUSE_OUTCOMES = ("NOT_EVALUATED", "HOLD", "READY_FOR_AUTHORITY_REVIEW")
+_PUBLIC_REUSE_REASONS = ("NO_REVIEWED_TASK_CONTRACT", "UNKNOWN_QUICK",
+    "TASK_SCOPE_UNVERIFIED", "REQUIRED_CONTRACT_OR_MANIFEST_MISSING",
+    "SOURCE_HEAD_UNVERIFIED_OR_CHANGED", "REVIEWED_CONTRACT_STALE",
+    "REQUIRED_PIN_CONTRACT_MISMATCH", "MANIFEST_SCOPE_MISMATCH",
+    "MANIFEST_STALE_OR_FUTURE", "SOURCE_REUSE_BLOCKED",
+    "PINNED_SYNTHETIC_PILOT_ONLY", "SOURCE_REUSE_INPUT_OR_EVALUATOR_UNAVAILABLE")
+
+
+def _public_source_reuse(receipt):
+    """Rebuild the reuse receipt from enumerated literals only."""
+    codes = sorted(set(_public_enum(c, tuple(_REUSE_CODES) + ("SOURCE_REUSE_BLOCKED",),
+                                    "SOURCE_REUSE_BLOCKED")
+                       for c in receipt["blocker_codes"]))
+    return {"outcome": _public_enum(receipt["outcome"], _PUBLIC_REUSE_OUTCOMES, "HOLD"),
+            "reason": _public_enum(receipt["reason"], _PUBLIC_REUSE_REASONS,
+                                   "SOURCE_REUSE_INPUT_OR_EVALUATOR_UNAVAILABLE"),
+            "blocker_codes": codes, "authority_effect": "NONE",
+            "required_asset_pins_sha256": (REUSE_PILOT_PINS_SHA256
+                if receipt["required_asset_pins_sha256"] == REUSE_PILOT_PINS_SHA256 else None),
+            "provenance": "CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED"}
+
+
 class _ContextArgumentParser(argparse.ArgumentParser):
     def error(self, message):
         # argparse otherwise echoes untrusted flag values to stderr.
@@ -781,7 +804,7 @@ def main():
             },
             "optimus_policy": public_policy,
             "optimus_policy_blockers": _public_blockers(policy_blockers),
-            "source_reuse": source_reuse,
+            "source_reuse": _public_source_reuse(source_reuse),
             "open": len(prs) if source in ("github", "cache") else None,
             "stacked": len(stacked) if source in ("github", "cache") else None,
             "source": _public_enum(source,
