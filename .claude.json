@@ -9,8 +9,8 @@
   "provenance": {
     "generator": "scripts/build-cognitive-manifest.py",
     "repository": "Aegis-Omega/AEGIS-OMEGA",
-    "source_ref": "claude/fable-mythos-behavior-analysis-yjm4yr",
-    "parent_state_hash": "f56de83c22d4457aaae0d310358c7ec7f3d545201ce6a5e971798751de185b03",
+    "source_ref": "main",
+    "parent_state_hash": "27868c4caa4478bde74c4fd8e8194484cb2aa9caba793ed7882618e94185ec4c",
     "signature_mode": "GITHUB_OIDC_ATTESTATION"
   },
   "hashing": {
@@ -488,5 +488,5 @@
       "on_success": "broadcast-attested-verified-event-stream"
     }
   },
-  "state_hash": "c29018e60890ed73437bfb94fd48af203588c799e5e9f21e45dc4dd08808f877"
+  "state_hash": "c6d1e92eca9bedf99d2a68f5e47349ddb0306b0700e9a8625cf826a1be211485"
 }
