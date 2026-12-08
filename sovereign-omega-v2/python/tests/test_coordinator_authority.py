@@ -332,3 +332,38 @@ def test_single_role_endpoint_rejects_unsafe_cycles_without_authority() -> None:
                 "manual_role", {}, requested_roles=[coordinator.AgentRole.ENGINEERING],
                 instruction_override="task", max_ralph_cycles=cycles,
             ))
+
+
+def test_yaml_is_the_effective_agent_routing_configuration() -> None:
+    config = coordinator._legacy._load_agent_defs()
+    assert coordinator._legacy.CAPABILITY_SKILL_MAP == config["capability_skill_map"]
+    assert {
+        event: [role.value for role in roles]
+        for event, roles in coordinator._legacy.EVENT_ROUTING.items()
+    } == config["event_routing"]
+    registry = json.loads((REPO_ROOT / "agents/agent_registry.json").read_text())
+    assert set(registry) <= set(config["departments"])
+    tree = json.loads((REPO_ROOT / "harness/skill_tree.json").read_text())
+    skill_ids = {skill["skill_id"] for skill in tree["skills"]}
+    assert set(config["capability_skill_map"].values()) <= skill_ids
+
+
+def test_agent_yaml_duplicate_mapping_is_denied() -> None:
+    with pytest.raises(ValueError, match="duplicate"):
+        coordinator._legacy._parse_agent_config(b"departments: {}\ndepartments: {}\n")
+
+
+def test_agent_yaml_unknown_and_duplicate_routes_are_denied() -> None:
+    for roles in (["unknown"], ["engineering", "engineering"], []):
+        config = coordinator._legacy._load_agent_defs()
+        config["event_routing"]["github_pr_opened"] = roles
+        with pytest.raises(ValueError, match="Invalid route"):
+            coordinator._legacy._routing_from_config(config)
+
+
+def test_agent_yaml_changes_require_restart(tmp_path: Path, monkeypatch: Any) -> None:
+    path = tmp_path / "agents.yaml"
+    path.write_bytes(coordinator._legacy._AGENT_CONFIG_BYTES + b"\n# changed\n")
+    monkeypatch.setattr(coordinator._legacy, "_AGENT_CONFIG_PATH", path)
+    with pytest.raises(RuntimeError, match="restart"):
+        coordinator._legacy._load_agent_defs()

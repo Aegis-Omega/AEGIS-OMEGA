@@ -47,8 +47,8 @@ jobs:
           python scripts/test_docs_source_contract.py
           python scripts/test_validate_compose_targets.py
           python scripts/validate_compose_targets.py --repo .
-          # Validate the full local Compose graph without building or deploying.
-          docker compose --profile agents config --quiet
+          # Reuse the canonical operations entry point: source bindings and Compose.
+          npm run ops:check
           python scripts/aegis_topology.py --strict --summary
           python -m unittest discover -s scripts -p 'test_source_plane*.py' -v
 
@@ -283,7 +283,7 @@ jobs:
           PY
 
       - name: Upload image content evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: runtime-export-${{ env.CANDIDATE_SHA }}
           path: ${{ runner.temp }}/runtime-export/
