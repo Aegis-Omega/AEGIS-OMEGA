@@ -12,13 +12,16 @@ and which open PRs already overlap the task text given as argv.
 Read-only. PR list comes from the GitHub REST API via `gh api` (cached 10 min
 in .git/); without gh it falls back to remote branch names.
 """
+import argparse
 import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import shared_state_audit
 
@@ -473,6 +476,110 @@ def read_optimus_policy(quick=False):
 
 
 
+# TAR-12 / #765: the reviewed 2026-12-08 pilot contract, pinned separately
+# from the proposing manifest. Source: retained #766 @ 0879ac5dc1cb1f6e2eee1f4124611aa59b2251d7.
+# New task contracts require independent review; this does not infer absence
+# for other tasks, confer authority, or claim authenticated runtime consent.
+REUSE_PILOT_ISSUE = 765
+REUSE_PILOT_TASK = "UWP13-765-prior-art"
+REUSE_PILOT_HEAD = "85ba426baf18f5f0a5803cbb0a1a60bb587281fc"
+REUSE_PILOT_PINS_SHA256 = "702295f7d8d0515c86ad417b5f6523dc157787df7c4663e2cb48a776e290af19"
+REUSE_PILOT_SURFACES = frozenset({"github-pr766-tree", "github-main-tree",
+                                 "github-pr773-tree", "github-pr795-tree"})
+REUSE_PILOT_REVIEWED_AT = 1796688000  # 2026-12-08T00:00:00Z
+REUSE_BLOCKER = "HOLD_SOURCE_REUSE_PREFLIGHT"
+_REUSE_CODES = frozenset({"REQUIRED_PRIOR_ART_MISSING",
+    "REQUIRED_PRIOR_ART_REVISION_MISMATCH", "REQUIRED_PRIOR_ART_CONTENT_UNREAD",
+    "PRIOR_ART_REJECTION_NEEDS_INDEPENDENT_REVIEW", "CROSS_TENANT_REUSE_DENIED",
+    "DUPLICATE_BUILD_WHEN_REUSE_EXISTS", "SURFACE_NOT_SEARCHED",
+    "SURFACE_NOT_COMPLETE", "STALE_SURFACE", "UNRESOLVED_REUSE_CANDIDATE",
+    "ASSET_SURFACE_UNCHECKED", "REUSE_WITHOUT_CONTENT_READ",
+    "UNEXPLAINED_REJECTION", "NO_REUSE_SELECTED",
+    "NO_CONTENT_REVIEWED_BEFORE_NEW_BUILD"})
+
+
+def _read_reuse_json(path, limit):
+    # Regular files only; no symlinks, FIFOs, duplicate keys or unbounded reads.
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise ValueError("NOT_REGULAR_FILE")
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("INPUT_TOO_LARGE")
+    return json.loads(raw, object_pairs_hook=shared_state_audit._reject_duplicate_keys,
+                      parse_constant=shared_state_audit._reject_constant)
+
+
+def read_source_reuse(query, issue_hits, prs, source, issue_source, *, quick, manifest_path, pins_path):
+    """Call the existing #773 evaluator with independent task-scoped pins.
+
+    This pilot is a veto on #765 planning, not proof of search completeness,
+    tenant ACL, source truth, lesson admission, or an execution grant.
+    """
+    def receipt(outcome, reason, codes=(), *, verified_pins=False):
+        return {"outcome": outcome, "reason": reason,
+                "blocker_codes": sorted(set(codes)), "authority_effect": "NONE",
+                "required_asset_pins_sha256": REUSE_PILOT_PINS_SHA256 if verified_pins else None,
+                "provenance": "CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED"}
+
+    explicit_ids = set(re.findall(r"(?<!\w)#(\d+)\b", query))
+    explicit = str(REUSE_PILOT_ISSUE) in explicit_ids
+    matched = any(i.get("n") == REUSE_PILOT_ISSUE for i, _ in issue_hits)
+    if not (explicit or matched or manifest_path is not None or pins_path is not None):
+        return receipt("NOT_EVALUATED", "NO_REVIEWED_TASK_CONTRACT")
+    if quick:
+        return receipt("HOLD", "UNKNOWN_QUICK")
+    if (explicit_ids != {str(REUSE_PILOT_ISSUE)} or not matched
+            or issue_source != "github"
+            or any(i.get("n") != REUSE_PILOT_ISSUE for i, _ in issue_hits)):
+        return receipt("HOLD", "TASK_SCOPE_UNVERIFIED")
+    if not manifest_path or not pins_path:
+        return receipt("HOLD", "REQUIRED_CONTRACT_OR_MANIFEST_MISSING")
+    # Reuse the full (not cached/partial) PR inventory already collected by main.
+    if source != "github" or [p.get("s") for p in prs if p.get("n") == 773] != [REUSE_PILOT_HEAD]:
+        return receipt("HOLD", "SOURCE_HEAD_UNVERIFIED_OR_CHANGED")
+    now = time.time()
+    if not 0 <= now - REUSE_PILOT_REVIEWED_AT <= 86400:
+        return receipt("HOLD", "REVIEWED_CONTRACT_STALE")
+    try:
+        # Direct script invocation places scripts/ on sys.path, not repo root.
+        root = str(Path(__file__).resolve().parent.parent)
+        sys.path.insert(0, root)
+        try:
+            from agents import source_reuse_preflight as preflight
+        finally:
+            sys.path.pop(0)
+        # The expected digest is pinned above, never a caller-provided flag.
+        pins = _read_reuse_json(pins_path, preflight.MAX_INPUT)
+        if (not isinstance(pins, dict) or not pins or
+                hashlib.sha256(preflight.canonical(pins)).hexdigest() != REUSE_PILOT_PINS_SHA256):
+            return receipt("HOLD", "REQUIRED_PIN_CONTRACT_MISMATCH")
+        manifest = _read_reuse_json(manifest_path, preflight.MAX_INPUT)
+        if (not isinstance(manifest, dict) or manifest.get("task_id") != REUSE_PILOT_TASK
+                or manifest.get("source_head") != REUSE_PILOT_HEAD
+                or manifest.get("tenant") != "aegis-synthetic"
+                or set(manifest.get("required_surfaces", [])) != REUSE_PILOT_SURFACES
+                or type(manifest.get("max_age_hours")) is not int
+                or not 1 <= manifest["max_age_hours"] <= 24):
+            return receipt("HOLD", "MANIFEST_SCOPE_MISMATCH")
+        result = preflight.evaluate(manifest, required_asset_pins=pins)
+        # Do not let a self-selected historical as_of evade wall-clock freshness.
+        limit = manifest["max_age_hours"] * 3600
+        times = [manifest["as_of"]] + [s["observed_at"] for s in manifest["surfaces"]]
+        if any(not 0 <= now - preflight._utc(t).timestamp() <= limit for t in times):
+            return receipt("HOLD", "MANIFEST_STALE_OR_FUTURE")
+        if result.get("outcome") != "READY_FOR_AUTHORITY_REVIEW" or result.get("authority_effect") != "NONE":
+            codes = [b.split(":", 1)[0] for b in result.get("blockers", [])]
+            safe = [c if c in _REUSE_CODES else "SOURCE_REUSE_BLOCKED" for c in codes]
+            return receipt("HOLD", "SOURCE_REUSE_BLOCKED", safe, verified_pins=True)
+        return receipt("READY_FOR_AUTHORITY_REVIEW", "PINNED_SYNTHETIC_PILOT_ONLY", verified_pins=True)
+    except Exception:
+        # No paths, manifest data, exception strings, or untrusted asset IDs
+        # enter the human/JSON coordination receipts. Failure is never READY.
+        return receipt("HOLD", "SOURCE_REUSE_INPUT_OR_EVALUATOR_UNAVAILABLE")
+
+
 # Only enumerated states and canonical identifiers may cross into stdout.
 # Never serialize provider responses or local/private object attributes whole.
 _PUBLIC_HEX = "0123456789abcdef"
@@ -486,14 +593,14 @@ _PUBLIC_POLICY_STATES = ("SOURCE_UNAVAILABLE", "INVALID_SOURCE",
 _PUBLIC_DISPOSITIONS = ("HOLD_INCOMPLETE_SHARED_STATE",
     "OPERATOR_ACTION_REQUIRED", "HOLD_CLAIMED_WORK_COORDINATE",
     "REVIEW_EXISTING_PR_FIRST", "ISSUE_ASSIGNMENT_AND_REVIEW_REQUIRED",
-    "HOLD_UNVERIFIED_MAIN", "HOLD_OPTIMUS_POLICY_READBACK")
+    "HOLD_UNVERIFIED_MAIN", "HOLD_OPTIMUS_POLICY_READBACK", REUSE_BLOCKER)
 _PUBLIC_BLOCKERS = ("HOLD_UNVERIFIED_MAIN", "HOLD_INCOMPLETE_PR_INVENTORY",
     "HOLD_INCOMPLETE_ISSUE_BOARD", "OPERATOR_ACTION_REQUIRED",
     "HOLD_CLAIMED_WORK_COORDINATE", "REVIEW_EXISTING_PR_FIRST",
     "HOLD_OPTIMUS_POLICY_READBACK", "MAIN_FRESHNESS_UNVERIFIED",
     "PR_INVENTORY_INCOMPLETE", "ISSUE_BOARD_INCOMPLETE",
     "CLAIMED_ISSUE_COORDINATION", "POSSIBLE_PR_TITLE_OVERLAP",
-    "ISSUE_NOT_RESOLVED", "OPTIMUS_POLICY_READBACK_UNVERIFIED")
+    "ISSUE_NOT_RESOLVED", "OPTIMUS_POLICY_READBACK_UNVERIFIED", REUSE_BLOCKER)
 
 
 def _public_enum(value, allowed, fallback):
@@ -568,10 +675,31 @@ def _public_blockers(blockers):
     return [_public_enum(value, _PUBLIC_BLOCKERS, "HOLD_UNVERIFIED_MAIN")
             for value in blockers]
 
+class _ContextArgumentParser(argparse.ArgumentParser):
+    def error(self, message):
+        # argparse otherwise echoes untrusted flag values to stderr.
+        if "--json" in sys.argv[1:]:
+            print(json.dumps({"holon_disposition": REUSE_BLOCKER,
+                              "holon_blockers": [REUSE_BLOCKER],
+                              "coordination_blockers": [REUSE_BLOCKER],
+                              "source_reuse": {"outcome": "HOLD",
+                                               "reason": "INVALID_ARGUMENTS",
+                                               "authority_effect": "NONE"}}))
+        else:
+            print("HOLD_SOURCE_REUSE_PREFLIGHT: INVALID_ARGUMENTS", file=sys.stderr)
+        raise SystemExit(2)
+
+
 def main():
-    quick = "--quick" in sys.argv
-    args = [a for a in sys.argv[1:] if a not in ("--json", "--quick")]
-    query = " ".join(args)
+    parser = _ContextArgumentParser(description="Read-only agent coordination context", allow_abbrev=False)
+    parser.add_argument("--quick", action="store_true")
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--source-reuse-manifest")
+    parser.add_argument("--required-asset-pins")
+    parser.add_argument("task", nargs="*")
+    args = parser.parse_args()
+    quick = args.quick
+    query = " ".join(args.task)
     # Validate source-bound identity before it can influence admission or logs.
     main_receipt = _public_main_receipt(verify_main_freshness(quick=quick))
     # A per-prompt hook must not inherit the 30s command timeout four times.
@@ -610,6 +738,14 @@ def main():
         coordination_blocks.append("OPTIMUS_POLICY_READBACK_UNVERIFIED")
         if disposition == "ISSUE_ASSIGNMENT_AND_REVIEW_REQUIRED":
             disposition = "HOLD_OPTIMUS_POLICY_READBACK"
+    source_reuse = read_source_reuse(query, issue_hits, prs, source, issue_source, quick=quick,
+                                     manifest_path=args.source_reuse_manifest,
+                                     pins_path=args.required_asset_pins)
+    if source_reuse["outcome"] == "HOLD":
+        holon_blocks.append(REUSE_BLOCKER)
+        coordination_blocks.append(REUSE_BLOCKER)
+        if disposition == "ISSUE_ASSIGNMENT_AND_REVIEW_REQUIRED":
+            disposition = REUSE_BLOCKER
     p0 = [issue for issue in issues if "p0" in issue["labels"]]
     main_verified = main_receipt["state"] == "FRESH"
     # Git grep reads the local origin/main ref. Never present that material as
@@ -619,7 +755,7 @@ def main():
                    else "VERIFIED_REMOTE_MAIN" if query else "NOT_REQUESTED")
     code = existing_code(query) if query and not quick and main_verified else []
 
-    if "--json" in sys.argv:
+    if args.json:
         public_main = _public_main_receipt(main_receipt)
         public_policy = _public_policy_receipt(optimus_policy)
         public_sha = _public_hex(sha, range(7, 41))
@@ -645,6 +781,7 @@ def main():
             },
             "optimus_policy": public_policy,
             "optimus_policy_blockers": _public_blockers(policy_blockers),
+            "source_reuse": source_reuse,
             "open": len(prs) if source in ("github", "cache") else None,
             "stacked": len(stacked) if source in ("github", "cache") else None,
             "source": _public_enum(source,
@@ -714,6 +851,8 @@ def main():
                  f"observed {optimus_policy['observed_sha256'] or 'UNKNOWN'}). "
                  "Source verification only; scope/consent, retraction and cross-provider replay "
                  "remain unverified. No action authority.")
+    lines.append(f"- LEARN-FIRST: {source_reuse['outcome']} ({source_reuse['reason']}); "
+                 f"blocker codes: {', '.join(source_reuse['blocker_codes']) or 'none'}. No action authority.")
     lines.append(f"- Holon coordination: {disposition}. Informational only; never authorizes a merge/release.")
     lines.append(f"- Holon blockers: {', '.join(holon_blocks) if holon_blocks else 'none observed; still advisory'}")
     lines.append(f"- Coordination blockers: {', '.join(coordination_blocks) if coordination_blocks else 'none observed; still advisory'}")
