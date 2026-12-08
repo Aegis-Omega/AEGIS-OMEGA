@@ -23,6 +23,21 @@ missing or malformed channels independently block readiness; the singular
 must never silently upgrade the first module's HOLD to READY.**
 This remains *advisory* task assignment, not authorization.
 
+LEARN-FIRST is also required for mutation planning. Missing, expired, unknown,
+or cross-task `source_reuse` receipts HOLD independently of the blocker lists.
+The current fixed contracts are bounded synthetic cases for #749, #753, #758
+and #765; they are not general evidence coverage or production grants. The
+caller requires an explicit issue, independently pinned source-map JSON and
+matching manifest JSON (`--required-asset-pins` and `--source-reuse-manifest`).
+The consumer binds the receipt to the same issue, case ID, source head, pin
+digest, main head and expiry, and the full independently fixed synthetic task
+SHA-256 (existing canonical_hash). Changing the goal, acceptance criteria,
+domain, mode or dependencies requires a new reviewed task digest even if its
+ID is unchanged. The producer returns this digest from the fixed contract,
+not from caller-supplied task metadata. A receipt with caller-asserted coverage is not
+authenticated retrieval, consent or authorization. All other tasks remain HOLD
+for mutation planning until independently reviewed. Read-only inspection
+remains available, including offline recovery of missing evidence.
 
 ## Task JSON
 

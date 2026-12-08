@@ -184,11 +184,11 @@ class HolonContextTests(unittest.TestCase):
         self.assertEqual(receipt["holon_blockers"], [
             "HOLD_UNVERIFIED_MAIN", "HOLD_INCOMPLETE_PR_INVENTORY",
             "OPERATOR_ACTION_REQUIRED", "HOLD_CLAIMED_WORK_COORDINATE",
-            "HOLD_OPTIMUS_POLICY_READBACK"])
+            "HOLD_OPTIMUS_POLICY_READBACK", "HOLD_SOURCE_REUSE_PREFLIGHT"])
         self.assertEqual(receipt["coordination_blockers"], [
             "MAIN_FRESHNESS_UNVERIFIED", "PR_INVENTORY_INCOMPLETE",
             "OPERATOR_ACTION_REQUIRED", "CLAIMED_ISSUE_COORDINATION",
-            "OPTIMUS_POLICY_READBACK_UNVERIFIED"])
+            "OPTIMUS_POLICY_READBACK_UNVERIFIED", "HOLD_SOURCE_REUSE_PREFLIGHT"])
         self.assertEqual(receipt["holon_disposition"], "HOLD_UNVERIFIED_MAIN")
 
     def test_unknown_peers_are_never_empty_board(self):

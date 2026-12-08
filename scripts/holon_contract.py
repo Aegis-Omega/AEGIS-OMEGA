@@ -15,6 +15,7 @@ import hashlib
 import json
 import re
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -128,6 +129,34 @@ def assess(task: dict, state: dict) -> dict:
                 blockers.append("UPSTREAM_BLOCKER_LIST_NOT_VERIFIED")
             elif upstream:
                 blockers.append("UPSTREAM_BLOCKERS_PRESENT")
+        # Missing legacy or cross-task source-reuse receipts must not clear planning.
+        # This is structural replay screening, not reporter authentication.
+        reuse = state.get("source_reuse")
+        # Use the same code-pinned contract as the existing producer. No second
+        # source registry and no assumption that a well-formed digest is trusted.
+        try:
+            from agent_context import REUSE_CONTRACTS, REUSE_PILOT_HEAD, REUSE_PILOT_REVIEWED_AT
+            contract = REUSE_CONTRACTS.get(str(task["issue"]))
+        except ImportError:
+            contract = None
+        now = time.time()
+        if (contract is None or not isinstance(reuse, dict)
+                or reuse.get("outcome") != "READY_FOR_AUTHORITY_REVIEW"
+                or reuse.get("reason") != "PINNED_SYNTHETIC_PILOT_ONLY"
+                or type(reuse.get("issue")) is not int or reuse["issue"] != task["issue"]
+                or task["id"] != contract["task_id"]
+                or reuse.get("task_id") != task["id"]
+                or canonical_hash(task) != contract["task_sha256"]
+                or reuse.get("task_sha256") != contract["task_sha256"]
+                or reuse.get("basis_head") != sha
+                or reuse.get("source_head") != REUSE_PILOT_HEAD
+                or reuse.get("required_asset_pins_sha256") != contract["pins_sha256"]
+                or reuse.get("blocker_codes") != []
+                or reuse.get("provenance") != "CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED"
+                or reuse.get("authority_effect") != "NONE"
+                or type(reuse.get("valid_until")) is not int
+                or not REUSE_PILOT_REVIEWED_AT <= now <= reuse["valid_until"] <= REUSE_PILOT_REVIEWED_AT + 86400):
+            blockers.append("SOURCE_REUSE_RECEIPT_NOT_VERIFIED")
         if state.get("ci_billing_locked") is True:
             blockers.append("CI_BILLING_LOCK_REPORTED")
         if state.get("ci_billing_locked") is None:

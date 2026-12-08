@@ -476,17 +476,72 @@ def read_optimus_policy(quick=False):
 
 
 
-# TAR-12 / #765: the reviewed 2026-12-08 pilot contract, pinned separately
-# from the proposing manifest. Source: retained #766 @ 0879ac5dc1cb1f6e2eee1f4124611aa59b2251d7.
-# New task contracts require independent review; this does not infer absence
-# for other tasks, confer authority, or claim authenticated runtime consent.
-REUSE_PILOT_ISSUE = 765
-REUSE_PILOT_TASK = "UWP13-765-prior-art"
+# TAR-12: fixed, separately read-back historical source contracts for bounded
+# synthetic cases. Not an authorization or claim of complete estate discovery.
+# #765 retained #766; #749 retained #762; #753 exact #773; #758 reuses the
+# existing anti-cycle test's retained formal-conjectures #42/#88 source pins.
+# New cases require separately reviewed source pins AND the exact canonical
+# synthetic Holon task digest, not just an issue number or reusable task ID.
+# These digests bind synthetic fixtures; they never attest real operator consent.
 REUSE_PILOT_HEAD = "85ba426baf18f5f0a5803cbb0a1a60bb587281fc"
-REUSE_PILOT_PINS_SHA256 = "702295f7d8d0515c86ad417b5f6523dc157787df7c4663e2cb48a776e290af19"
-REUSE_PILOT_SURFACES = frozenset({"github-pr766-tree", "github-main-tree",
-                                 "github-pr773-tree", "github-pr795-tree"})
 REUSE_PILOT_REVIEWED_AT = 1796688000  # 2026-12-08T00:00:00Z
+REUSE_CONTRACTS = {
+    "749": {
+        "task_id": "UWP01-749-retained-compiler",
+        "task_sha256": "62e3589a3499a94cff665e43efc8ca5102f4850df7fa7328fdbdf5a9d040dce0",
+        "pins_sha256": "cd3755d194face009ae5d2c9cae042075d68514e294099ed4a5545ab4ebd7d9b",
+        "surfaces": ('github-pr762-tree',),
+        "asset_surfaces": {
+            "gh:762:sovereign-omega-v2/src/event/work-contract.ts":
+                "github-pr762-tree",
+            "gh:762:sovereign-omega-v2/test/unit/work-contract.test.ts":
+                "github-pr762-tree",
+        },
+    },
+    "753": {
+        "task_id": "UWP05-753-existing-memory",
+        "task_sha256": "a0901a910b71147cf54fd8cf3fcae19cfc2eacd1fc4b8de85679adc29ce69527",
+        "pins_sha256": "367c5cd6a3ef3ad97d6ab414f607daeeea3b026f0bd9750deeb523eca516ada4",
+        "surfaces": ('github-pr773-tree',),
+        "asset_surfaces": {
+            "gh:773:agents/dendrite_workplane.py":
+                "github-pr773-tree",
+            "gh:773:agents/evolution_checkpoint_store.py":
+                "github-pr773-tree",
+            "gh:773:agents/source_reuse_preflight.py":
+                "github-pr773-tree",
+        },
+    },
+    "758": {
+        "task_id": "UWP10-758-rh-prior-art",
+        "task_sha256": "4976492fa231ee4187524cd1715cd013dc59ed81647536ab53ae3f19e0d3db85",
+        "pins_sha256": "e686ae6f8fd0fe50debe1a9cb19e01292515a40b89d311c84b8557ae35b9bafa",
+        "surfaces": ('github-fc42-tree', 'github-fc88-tree'),
+        "asset_surfaces": {
+            "github:formal-conjectures:AEGISOverlay/RHDetectingPacketV1.lean":
+                "github-fc42-tree",
+            "github:formal-conjectures:AEGISOverlay/RHFixedPacketDenseShiftV1.lean":
+                "github-fc42-tree",
+            "github:formal-conjectures:AEGISOverlay/RHNarrowDetectingTrigramDenseV1.lean":
+                "github-fc88-tree",
+        },
+    },
+    "765": {
+        "task_id": "UWP13-765-prior-art",
+        "task_sha256": "431777f6432171ff9a9d2d19a3f39eb2aff7bc14b8fa9d8917c0d9403135276c",
+        "pins_sha256": "702295f7d8d0515c86ad417b5f6523dc157787df7c4663e2cb48a776e290af19",
+        "surfaces": ('github-pr766-tree', 'github-main-tree', 'github-pr773-tree', 'github-pr795-tree'),
+        "asset_surfaces": {
+            "gh:766:scripts/research_attestation.py":
+                "github-pr766-tree",
+            "gh:766:scripts/research_collector.py":
+                "github-pr766-tree",
+            "gh:766:scripts/research_intelligence.py":
+                "github-pr766-tree",
+        },
+    },
+}
+REUSE_PILOT_PINS_SHA256 = REUSE_CONTRACTS["765"]["pins_sha256"]
 REUSE_BLOCKER = "HOLD_SOURCE_REUSE_PREFLIGHT"
 _REUSE_CODES = frozenset({"REQUIRED_PRIOR_ART_MISSING",
     "REQUIRED_PRIOR_ART_REVISION_MISMATCH", "REQUIRED_PRIOR_ART_CONTENT_UNREAD",
@@ -512,71 +567,86 @@ def _read_reuse_json(path, limit):
 
 
 def read_source_reuse(query, issue_hits, prs, source, issue_source, *, quick, manifest_path, pins_path):
-    """Call the existing #773 evaluator with independent task-scoped pins.
+    """Use the existing #773 evaluator with fixed task-specific pin contracts.
 
-    This pilot is a veto on #765 planning, not proof of search completeness,
-    tenant ACL, source truth, lesson admission, or an execution grant.
+    All results are advisory; a complete synthetic fixture is not live consent,
+    authenticated retrieval, lesson promotion, or execution permission.
     """
-    def receipt(outcome, reason, codes=(), *, verified_pins=False):
+    contract = None
+    issue = None
+    def receipt(outcome, reason, codes=(), *, verified_pins=False, valid_until=None):
         return {"outcome": outcome, "reason": reason,
                 "blocker_codes": sorted(set(codes)), "authority_effect": "NONE",
-                "required_asset_pins_sha256": REUSE_PILOT_PINS_SHA256 if verified_pins else None,
+                "issue": issue, "task_id": contract["task_id"] if contract else None,
+                "task_sha256": contract["task_sha256"] if contract else None,
+                "source_head": REUSE_PILOT_HEAD if contract else None,
+                "required_asset_pins_sha256": contract["pins_sha256"] if verified_pins else None,
+                "valid_until": valid_until,
                 "provenance": "CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED"}
 
-    explicit_ids = set(re.findall(r"(?<!\w)#(\d+)\b", query))
-    explicit = str(REUSE_PILOT_ISSUE) in explicit_ids
-    matched = any(i.get("n") == REUSE_PILOT_ISSUE for i, _ in issue_hits)
-    if not (explicit or matched or manifest_path is not None or pins_path is not None):
-        return receipt("NOT_EVALUATED", "NO_REVIEWED_TASK_CONTRACT")
     if quick:
         return receipt("HOLD", "UNKNOWN_QUICK")
-    if (explicit_ids != {str(REUSE_PILOT_ISSUE)} or not matched
-            or issue_source != "github"
-            or any(i.get("n") != REUSE_PILOT_ISSUE for i, _ in issue_hits)):
+    explicit_ids = set(re.findall(r"(?<!\w)#([0-9]+)\b", query))
+    # Do not accept a title-only match, an ambiguous issue set or a missing board.
+    if len(explicit_ids) != 1 or issue_source != "github":
+        return receipt("HOLD", "TASK_SCOPE_UNVERIFIED")
+    issue_ref = next(iter(explicit_ids))
+    contract = REUSE_CONTRACTS.get(issue_ref)
+    if contract is None:
+        return receipt("HOLD", "NO_REVIEWED_TASK_CONTRACT" if not manifest_path and not pins_path
+                       else "TASK_SCOPE_UNVERIFIED")
+    issue = int(issue_ref)  # bounded by the fixed contract table above
+    if len(issue_hits) != 1 or issue_hits[0][0].get("n") != issue:
         return receipt("HOLD", "TASK_SCOPE_UNVERIFIED")
     if not manifest_path or not pins_path:
         return receipt("HOLD", "REQUIRED_CONTRACT_OR_MANIFEST_MISSING")
-    # Reuse the full (not cached/partial) PR inventory already collected by main.
+    # Existing full PR inventory, never cached/partial source assertions.
     if source != "github" or [p.get("s") for p in prs if p.get("n") == 773] != [REUSE_PILOT_HEAD]:
         return receipt("HOLD", "SOURCE_HEAD_UNVERIFIED_OR_CHANGED")
     now = time.time()
     if not 0 <= now - REUSE_PILOT_REVIEWED_AT <= 86400:
         return receipt("HOLD", "REVIEWED_CONTRACT_STALE")
     try:
-        # Direct script invocation places scripts/ on sys.path, not repo root.
         root = str(Path(__file__).resolve().parent.parent)
         sys.path.insert(0, root)
         try:
             from agents import source_reuse_preflight as preflight
         finally:
             sys.path.pop(0)
-        # The expected digest is pinned above, never a caller-provided flag.
         pins = _read_reuse_json(pins_path, preflight.MAX_INPUT)
         if (not isinstance(pins, dict) or not pins or
-                hashlib.sha256(preflight.canonical(pins)).hexdigest() != REUSE_PILOT_PINS_SHA256):
+                hashlib.sha256(preflight.canonical(pins)).hexdigest() != contract["pins_sha256"]):
             return receipt("HOLD", "REQUIRED_PIN_CONTRACT_MISMATCH")
         manifest = _read_reuse_json(manifest_path, preflight.MAX_INPUT)
-        if (not isinstance(manifest, dict) or manifest.get("task_id") != REUSE_PILOT_TASK
+        if (not isinstance(manifest, dict) or manifest.get("task_id") != contract["task_id"]
                 or manifest.get("source_head") != REUSE_PILOT_HEAD
                 or manifest.get("tenant") != "aegis-synthetic"
-                or set(manifest.get("required_surfaces", [])) != REUSE_PILOT_SURFACES
+                or set(manifest.get("required_surfaces", [])) != set(contract["surfaces"])
                 or type(manifest.get("max_age_hours")) is not int
                 or not 1 <= manifest["max_age_hours"] <= 24):
             return receipt("HOLD", "MANIFEST_SCOPE_MISMATCH")
         result = preflight.evaluate(manifest, required_asset_pins=pins)
-        # Do not let a self-selected historical as_of evade wall-clock freshness.
         limit = manifest["max_age_hours"] * 3600
-        times = [manifest["as_of"]] + [s["observed_at"] for s in manifest["surfaces"]]
-        if any(not 0 <= now - preflight._utc(t).timestamp() <= limit for t in times):
+        times = [preflight._utc(t).timestamp() for t in
+                 [manifest["as_of"]] + [s["observed_at"] for s in manifest["surfaces"]]]
+        if any(not 0 <= now - t <= limit for t in times):
             return receipt("HOLD", "MANIFEST_STALE_OR_FUTURE")
         if result.get("outcome") != "READY_FOR_AUTHORITY_REVIEW" or result.get("authority_effect") != "NONE":
             codes = [b.split(":", 1)[0] for b in result.get("blockers", [])]
             safe = [c if c in _REUSE_CODES else "SOURCE_REUSE_BLOCKED" for c in codes]
             return receipt("HOLD", "SOURCE_REUSE_BLOCKED", safe, verified_pins=True)
-        return receipt("READY_FOR_AUTHORITY_REVIEW", "PINNED_SYNTHETIC_PILOT_ONLY", verified_pins=True)
+        # Prevent relabeling a pinned asset onto an unrelated or partial surface.
+        # A proposer cannot self-clear known prior art by changing intent to RESEARCH.
+        assets = {a["asset_id"]: a for a in manifest["assets"]}
+        if any(assets[k]["surface"] != v for k, v in contract["asset_surfaces"].items()):
+            return receipt("HOLD", "REQUIRED_PRIOR_ART_SURFACE_MISMATCH", verified_pins=True)
+        if any(assets[k]["disposition"] != "REUSE" for k in pins):
+            return receipt("HOLD", "PRIOR_ART_REJECTION_NEEDS_INDEPENDENT_REVIEW", verified_pins=True)
+        expiry = int(min(REUSE_PILOT_REVIEWED_AT + 86400, *(t + limit for t in times)))
+        return receipt("READY_FOR_AUTHORITY_REVIEW", "PINNED_SYNTHETIC_PILOT_ONLY",
+                       verified_pins=True, valid_until=expiry)
     except Exception:
-        # No paths, manifest data, exception strings, or untrusted asset IDs
-        # enter the human/JSON coordination receipts. Failure is never READY.
+        # No paths, private manifest fields or untrusted strings in receipts.
         return receipt("HOLD", "SOURCE_REUSE_INPUT_OR_EVALUATOR_UNAVAILABLE")
 
 
@@ -675,27 +745,63 @@ def _public_blockers(blockers):
     return [_public_enum(value, _PUBLIC_BLOCKERS, "HOLD_UNVERIFIED_MAIN")
             for value in blockers]
 
-_PUBLIC_REUSE_OUTCOMES = ("NOT_EVALUATED", "HOLD", "READY_FOR_AUTHORITY_REVIEW")
+_PUBLIC_REUSE_OUTCOMES = ("HOLD", "READY_FOR_AUTHORITY_REVIEW")
 _PUBLIC_REUSE_REASONS = ("NO_REVIEWED_TASK_CONTRACT", "UNKNOWN_QUICK",
     "TASK_SCOPE_UNVERIFIED", "REQUIRED_CONTRACT_OR_MANIFEST_MISSING",
     "SOURCE_HEAD_UNVERIFIED_OR_CHANGED", "REVIEWED_CONTRACT_STALE",
     "REQUIRED_PIN_CONTRACT_MISMATCH", "MANIFEST_SCOPE_MISMATCH",
     "MANIFEST_STALE_OR_FUTURE", "SOURCE_REUSE_BLOCKED",
-    "PINNED_SYNTHETIC_PILOT_ONLY", "SOURCE_REUSE_INPUT_OR_EVALUATOR_UNAVAILABLE")
+    "REQUIRED_PRIOR_ART_SURFACE_MISMATCH", "PRIOR_ART_REJECTION_NEEDS_INDEPENDENT_REVIEW",
+    "PINNED_SYNTHETIC_PILOT_ONLY", "SOURCE_REUSE_INPUT_OR_EVALUATOR_UNAVAILABLE",
+    "SOURCE_REUSE_RECEIPT_INVALID")
 
 
-def _public_source_reuse(receipt):
-    """Rebuild the reuse receipt from enumerated literals only."""
-    codes = sorted(set(_public_enum(c, tuple(_REUSE_CODES) + ("SOURCE_REUSE_BLOCKED",),
-                                    "SOURCE_REUSE_BLOCKED")
-                       for c in receipt["blocker_codes"]))
-    return {"outcome": _public_enum(receipt["outcome"], _PUBLIC_REUSE_OUTCOMES, "HOLD"),
-            "reason": _public_enum(receipt["reason"], _PUBLIC_REUSE_REASONS,
-                                   "SOURCE_REUSE_INPUT_OR_EVALUATOR_UNAVAILABLE"),
-            "blocker_codes": codes, "authority_effect": "NONE",
-            "required_asset_pins_sha256": (REUSE_PILOT_PINS_SHA256
-                if receipt["required_asset_pins_sha256"] == REUSE_PILOT_PINS_SHA256 else None),
-            "provenance": "CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED"}
+def _public_source_reuse(receipt, basis_head):
+    """Rebuild from public literals, fixed task pins and bounded numeric metadata.
+
+    Preserve Claude's redaction boundary for all four synthetic contracts.
+    Never pass a provider/model object through to stdout. A malformed READY
+    is downgraded before computing the two coordination blocker vectors.
+    """
+    if not isinstance(receipt, dict):
+        receipt = {}
+    issue = None
+    contract = None
+    if type(receipt.get("issue")) is int:
+        for number in (749, 753, 758, 765):
+            if receipt["issue"] == number:
+                issue, contract = number, REUSE_CONTRACTS[str(number)]
+                break
+    raw_codes = receipt.get("blocker_codes")
+    codes = (sorted(set(_public_enum(c, tuple(_REUSE_CODES) + ("SOURCE_REUSE_BLOCKED",),
+                                     "SOURCE_REUSE_BLOCKED") for c in raw_codes))
+             if isinstance(raw_codes, list) and len(raw_codes) <= 128
+             else ["SOURCE_REUSE_BLOCKED"])
+    outcome = _public_enum(receipt.get("outcome"), _PUBLIC_REUSE_OUTCOMES, "HOLD")
+    reason = _public_enum(receipt.get("reason"), _PUBLIC_REUSE_REASONS,
+                          "SOURCE_REUSE_RECEIPT_INVALID")
+    expiry = receipt.get("valid_until")
+    expiry = (expiry if type(expiry) is int and
+              REUSE_PILOT_REVIEWED_AT <= expiry <= REUSE_PILOT_REVIEWED_AT + 86400 else None)
+    public = {"outcome": outcome, "reason": reason, "blocker_codes": codes,
+              "authority_effect": "NONE", "issue": issue,
+              "task_id": contract["task_id"] if contract and receipt.get("task_id") == contract["task_id"] else None,
+              "task_sha256": contract["task_sha256"] if contract and receipt.get("task_sha256") == contract["task_sha256"] else None,
+              "source_head": REUSE_PILOT_HEAD if receipt.get("source_head") == REUSE_PILOT_HEAD else None,
+              "required_asset_pins_sha256": contract["pins_sha256"] if contract and receipt.get("required_asset_pins_sha256") == contract["pins_sha256"] else None,
+              "valid_until": expiry,
+              "basis_head": _public_hex(basis_head, (40,)),
+              "provenance": "CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED"}
+    if outcome == "READY_FOR_AUTHORITY_REVIEW" and (
+            reason != "PINNED_SYNTHETIC_PILOT_ONLY" or codes
+            or any(public[k] is None for k in ("issue", "task_id", "task_sha256", "source_head",
+                                               "required_asset_pins_sha256", "basis_head", "valid_until"))
+            or not REUSE_PILOT_REVIEWED_AT <= time.time() <= expiry
+            or receipt.get("authority_effect") != "NONE"
+            or receipt.get("provenance") != "CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED"):
+        public.update(outcome="HOLD", reason="SOURCE_REUSE_RECEIPT_INVALID",
+                      blocker_codes=["SOURCE_REUSE_BLOCKED"])
+    return public
 
 
 class _ContextArgumentParser(argparse.ArgumentParser):
@@ -764,7 +870,8 @@ def main():
     source_reuse = read_source_reuse(query, issue_hits, prs, source, issue_source, quick=quick,
                                      manifest_path=args.source_reuse_manifest,
                                      pins_path=args.required_asset_pins)
-    if source_reuse["outcome"] == "HOLD":
+    source_reuse = _public_source_reuse(source_reuse, main_receipt["sha"])
+    if source_reuse["outcome"] != "READY_FOR_AUTHORITY_REVIEW":
         holon_blocks.append(REUSE_BLOCKER)
         coordination_blocks.append(REUSE_BLOCKER)
         if disposition == "ISSUE_ASSIGNMENT_AND_REVIEW_REQUIRED":
@@ -804,7 +911,7 @@ def main():
             },
             "optimus_policy": public_policy,
             "optimus_policy_blockers": _public_blockers(policy_blockers),
-            "source_reuse": _public_source_reuse(source_reuse),
+            "source_reuse": source_reuse,
             "open": len(prs) if source in ("github", "cache") else None,
             "stacked": len(stacked) if source in ("github", "cache") else None,
             "source": _public_enum(source,

@@ -2,15 +2,20 @@ import contextlib
 import io
 import json
 import tempfile
+from unittest.mock import patch
 import unittest
 from pathlib import Path
 from holon_contract import VERSION, assess, canonical_hash, main
+from agent_context import REUSE_CONTRACTS, REUSE_PILOT_HEAD, REUSE_PILOT_REVIEWED_AT
+
+CASE = REUSE_CONTRACTS["765"]
+NOW = REUSE_PILOT_REVIEWED_AT + 7200
 
 
-def task(domain="engineering", mode="contribute", issue=734, **extra):
-    t={"schema": VERSION,"id":"task-734","operator_goal":"Create evidence-backed portable collective workflow",
+def task(domain="research", mode="contribute", issue=765, **extra):
+    t={"schema": VERSION,"id":CASE["task_id"],"operator_goal":"Synthetic prior-art replay, no real effects",
        "domain":domain,"mode":mode,"issue":issue,
-       "acceptance":[{"id":"a1","criterion":"Receipt is machine-readable and fail-closed"}]}
+       "acceptance":[{"id":"a1","criterion":"Do not lose known prior art"}]}
     t.update(extra)
     return t
 
@@ -20,21 +25,36 @@ def state(labels=None, **other):
        "issue_source":"github","ci_billing_locked":False,
        "holon_disposition":"ISSUE_ASSIGNMENT_AND_REVIEW_REQUIRED",
        "holon_blockers":[],"coordination_blockers":[],
-       "issue_matches":[{"number":734,"title":"Holon","labels":labels or ["task"]}],"overlaps":[]}
+       "source_reuse":{"outcome":"READY_FOR_AUTHORITY_REVIEW",
+                       "reason":"PINNED_SYNTHETIC_PILOT_ONLY","issue":765,"task_id":CASE["task_id"],
+                       "task_sha256":CASE["task_sha256"],
+                       "source_head":REUSE_PILOT_HEAD,"basis_head":"a"*40,
+                       "required_asset_pins_sha256":CASE["pins_sha256"],"blocker_codes":[],
+                       "provenance":"CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED",
+                       "authority_effect":"NONE","valid_until":REUSE_PILOT_REVIEWED_AT+86400},
+       "issue_matches":[{"number":765,"title":"Holon","labels":labels or ["task"]}],"overlaps":[]}
     s.update(other)
     return s
 
 
 class HolonContractTests(unittest.TestCase):
+    def setUp(self):
+        clock = patch("holon_contract.time.time", return_value=NOW)
+        clock.start()
+        self.addCleanup(clock.stop)
+
     def test_ready_means_review_not_authorization(self):
         r=assess(task(),state())
         self.assertEqual((r["disposition"],r["admission"],r["authorization"]),
                          ("READY_FOR_ASSIGNMENT_REVIEW","NOT_ADMITTED","NOT_VERIFIED"))
         self.assertEqual(r["accepted_evidence_count"],0)
 
-    def test_any_domain_uses_same_contract(self):
+    def test_any_domain_uses_same_schema_but_not_same_reviewed_digest(self):
         for domain in ("engineering","research","design","operations","writing","general"):
-            self.assertEqual(assess(task(domain),state())["disposition"],"READY_FOR_ASSIGNMENT_REVIEW")
+            with self.subTest(domain=domain):
+                r=assess(task(domain),state())
+                self.assertEqual(r["disposition"],"READY_FOR_ASSIGNMENT_REVIEW" if domain=="research" else "HOLD")
+                self.assertEqual(assess(task(domain, mode="inspect"),{})["disposition"],"READ_ONLY_INSPECTION")
 
     def test_inspect_works_offline_but_cannot_write(self):
         r=assess(task(mode="inspect",issue=None),{})
@@ -127,11 +147,11 @@ class HolonContractTests(unittest.TestCase):
         self.assertIn("TASK_ISSUE_NOT_RESOLVED",r["blockers"])
 
     def test_duplicate_issue_matches(self):
-        hit={"number":734,"labels":["task"]}
+        hit={"number":765,"labels":["task"]}
         self.assertIn("TASK_ISSUE_NOT_RESOLVED",assess(task(),state(issue_matches=[hit,hit]))["blockers"])
 
     def test_malformed_labels_hold(self):
-        r=assess(task(),state(issue_matches=[{"number":734,"labels":None}]))
+        r=assess(task(),state(issue_matches=[{"number":765,"labels":None}]))
         self.assertIn("ISSUE_LABELS_NOT_VERIFIED",r["blockers"])
 
     def test_missing_overlap_list_hold(self):
@@ -141,7 +161,7 @@ class HolonContractTests(unittest.TestCase):
         self.assertIn("DEPENDENCY_EVIDENCE_NOT_VERIFIED",assess(task(dependencies=["task-1"]),state())["blockers"])
 
     def test_cyclic_dependency_is_rejected(self):
-        with self.assertRaises(ValueError):assess(task(dependencies=["task-734"]),state())
+        with self.assertRaises(ValueError):assess(task(dependencies=[CASE["task_id"]]),state())
 
     def test_duplicate_criterion_is_rejected(self):
         t=task();t["acceptance"].append(dict(t["acceptance"][0]))
@@ -156,9 +176,10 @@ class HolonContractTests(unittest.TestCase):
     def test_no_issue_for_mutation_is_rejected(self):
         with self.assertRaises(ValueError):assess(task(issue=None),state())
 
-    def test_arbitrary_new_domains_supported(self):
+    def test_arbitrary_new_domains_supported_but_need_reviewed_task(self):
         for d in ("genomics", "fluid-dynamics", "medicine", "architecture", "finance", "astronomy"):
-            self.assertEqual(assess(task(domain=d), state())["disposition"], "READY_FOR_ASSIGNMENT_REVIEW")
+            self.assertEqual(assess(task(domain=d, mode="inspect"), {})["disposition"], "READ_ONLY_INSPECTION")
+            self.assertIn("SOURCE_REUSE_RECEIPT_NOT_VERIFIED",assess(task(domain=d),state())["blockers"])
 
     def test_unknown_fields_fail_closed(self):
         with self.assertRaises(ValueError):assess(task(authorized=True),state())

@@ -221,8 +221,7 @@ class SourceReuseContextTests(unittest.TestCase):
 
     def test_unrelated_task_never_claims_source_reuse_ready(self):
         r = self.report(["--json", "#764"], query_issue=764)
-        self.assertEqual(r["source_reuse"]["outcome"], "NOT_EVALUATED")
-        self.assertNotIn(BLOCK, r["holon_blockers"])
+        self.hold(r, "NO_REVIEWED_TASK_CONTRACT")
 
     def test_human_receipt_also_reports_hold(self):
         m = fixture(); m["assets"].pop(); self.write(self.manifest, m)
