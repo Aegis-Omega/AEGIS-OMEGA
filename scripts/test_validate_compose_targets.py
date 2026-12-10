@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Literal build-target regressions, including the AEGIS #775 mismatch class."""
 import importlib.util
+import json
+import re
+import shlex
 import tempfile
 import unittest
 from pathlib import Path
@@ -40,10 +43,55 @@ volumes:
         self.assertIn("python scripts/validate_compose_targets.py --repo .", workflow)
         self.assertNotIn("id-token: write", workflow)
 
-    def test_native_ci_validates_full_compose_graph_without_deployment(self):
-        workflow = (SOURCE.parents[1] / ".github" / "workflows" / "repository-knowledge.yml").read_text(encoding="utf-8")
-        self.assertIn("docker compose --profile agents config --quiet", workflow)
+    def assert_native_compose_contract(self, workflow, scripts):
+        step = re.search(
+            r"(?m)^      - name: Run repository cartographer contract[ \t]*$"
+            r"\n        shell: bash[ \t]*\n        run: \|[ \t]*\n"
+            r"((?:^          [^\n]*\n)+)",
+            workflow,
+        )
+        self.assertIsNotNone(step, "Repository cartographer Bash step is missing")
+        self.assertIn(["npm", "run", "ops:check"],
+                      [shlex.split(line, comments=True)
+                       for line in step.group(1).splitlines()])
+        self.assertEqual(
+            shlex.split(scripts.get("ops:check", "")),
+            ["python3", "scripts/operations-status.py", "--offline", "&&",
+             "docker", "compose", "--profile", "agents", "config", "--quiet"],
+        )
+        for hook in ("preops:check", "postops:check"):
+            self.assertNotIn(hook, scripts, "Unexpected npm lifecycle hook")
         self.assertNotIn("docker compose up", workflow)
+
+    def native_ci_sources(self):
+        root = SOURCE.parents[1]
+        workflow = (root / ".github" / "workflows" / "repository-knowledge.yml").read_text(
+            encoding="utf-8")
+        scripts = json.loads((root / "package.json").read_text(encoding="utf-8"))["scripts"]
+        return workflow, scripts
+
+    def test_native_ci_validates_full_compose_graph_without_deployment(self):
+        self.assert_native_compose_contract(*self.native_ci_sources())
+
+    def test_native_compose_contract_rejects_broken_dispatch_or_script(self):
+        workflow, scripts = self.native_ci_sources()
+        bad_commands = (
+            "python3 scripts/operations-status.py --offline",
+            scripts["ops:check"] + " || true",
+        )
+        for command in bad_commands:
+            with self.subTest(command=command), self.assertRaises(AssertionError):
+                self.assert_native_compose_contract(workflow, {**scripts, "ops:check": command})
+        with self.assertRaises(AssertionError):
+            self.assert_native_compose_contract(
+                workflow.replace("          npm run ops:check\n",
+                                 "          # npm run ops:check\n"),
+                scripts,
+            )
+        with self.assertRaises(AssertionError):
+            self.assert_native_compose_contract(
+                workflow, {**scripts, "preops:check": "docker compose up -d"}
+            )
 
     def test_prepare_deployment_remains_executable(self):
         import stat
