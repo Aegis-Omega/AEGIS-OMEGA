@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
 
 from agents import coordinator  # noqa: E402
+from harness.sdk import repository_knowledge  # noqa: E402
 
 
 def router(tmp_path: Path, capability_map: dict[str, str] | None = None) -> coordinator.SkillRouter:
@@ -128,7 +130,37 @@ def test_identical_central_inputs_produce_identical_routing_receipts(tmp_path: P
     assert first_role.receipt_hash == second_role.receipt_hash
 
 
-def test_dispatch_does_not_execute_denied_role(tmp_path: Path, monkeypatch: Any) -> None:
+@pytest.fixture
+def verified_origin(tmp_path: Path, monkeypatch: Any) -> tuple[Path, dict[str, Any]]:
+    """Real local Git, fake provider I/O only; never contact GitHub or an agent."""
+    root = tmp_path / "checkout"
+    root.mkdir()
+    (root / "source.txt").write_text("tracked source\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    subprocess.run(["git", "add", "source.txt"], cwd=root, check=True)
+    subprocess.run(
+        ["git", "-c", "user.name=Local", "-c", "user.email=local@example.invalid", "commit", "-qm", "source"],
+        cwd=root, check=True,
+    )
+    snapshot = repository_knowledge.build_snapshot(
+        root, repository_id=coordinator.AEGIS_REPOSITORY_ID,
+        repository_full_name=coordinator.AEGIS_REPOSITORY_FULL_NAME,
+    )
+    repo_path = "/repos/" + coordinator.AEGIS_REPOSITORY_FULL_NAME
+
+    def provider(path: str, **_kwargs: Any) -> dict[str, Any]:
+        if path == repo_path:
+            return {"id": coordinator.AEGIS_REPOSITORY_ID, "full_name": coordinator.AEGIS_REPOSITORY_FULL_NAME}
+        if path == repo_path + "/commits/" + snapshot["source_head_sha"]:
+            return {"sha": snapshot["source_head_sha"], "commit": {"tree": {"sha": snapshot["source_tree_sha"]}}}
+        raise AssertionError(path)
+
+    monkeypatch.setattr(coordinator._legacy, "_REPO_ROOT", root)
+    monkeypatch.setattr(repository_knowledge, "_github_api_document", provider)
+    return root, snapshot
+
+
+def test_dispatch_does_not_execute_denied_role(tmp_path: Path, monkeypatch: Any, verified_origin: Any) -> None:
     instance = router(tmp_path, {"declared_cap": "declared"})
     monkeypatch.setattr(coordinator, "authorize_from_environment", lambda **_kwargs: denied_decision("IDENTITY_UNAVAILABLE"))
     role = coordinator.AgentRole.ENGINEERING
@@ -146,9 +178,10 @@ def test_dispatch_does_not_execute_denied_role(tmp_path: Path, monkeypatch: Any)
     receipts = coordinator.last_dispatch_receipts()
     assert receipts[0]["outcome"] == "DENIED"
     assert receipts[0]["authority_score"] == 0.0
+    assert "IDENTITY_UNAVAILABLE" in receipts[0]["reason_codes"]
 
 
-def test_dispatch_executes_only_after_central_admission(tmp_path: Path, monkeypatch: Any) -> None:
+def test_dispatch_executes_only_after_central_admission(tmp_path: Path, monkeypatch: Any, verified_origin: Any) -> None:
     instance = router(tmp_path, {"observed_cap": "observed"})
     monkeypatch.setattr(coordinator, "authorize_from_environment", lambda **_kwargs: admitted_decision())
     role = coordinator.AgentRole.ENGINEERING
@@ -171,6 +204,74 @@ def test_dispatch_executes_only_after_central_admission(tmp_path: Path, monkeypa
     receipts = coordinator.last_dispatch_receipts()
     assert receipts[0]["outcome"] == "ADMITTED"
     assert receipts[0]["authority_score"] == pytest.approx(0.72)
+    _, snapshot = verified_origin
+    assert executed[0].context["repository_knowledge"] == {
+        key: snapshot[key] for key in ("snapshot_digest", "source_head_sha", "source_tree_sha")
+    }
+
+
+@pytest.mark.parametrize("failure,reason", [
+    ("unavailable", "GITHUB_ORIGIN_UNAVAILABLE"),
+    ("wrong_identity", "GITHUB_ORIGIN_REPOSITORY_MISMATCH"),
+    ("dirty_during_io", "SOURCE_WORKTREE_DIRTY"),
+])
+def test_dispatch_denies_real_origin_failure_before_authority(
+    monkeypatch: Any, verified_origin: Any, failure: str, reason: str,
+) -> None:
+    root, _ = verified_origin
+    provider = repository_knowledge._github_api_document
+
+    def failing_provider(path: str, **kwargs: Any) -> dict[str, Any]:
+        if failure == "unavailable":
+            raise OSError("offline")
+        response = provider(path, **kwargs)
+        if failure == "wrong_identity" and "/commits/" not in path:
+            return {**response, "id": 123}
+        if failure == "dirty_during_io" and "/commits/" in path:
+            (root / "source.txt").write_text("changed during provider I/O\n", encoding="utf-8")
+        return response
+
+    def forbidden_central(**_kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("origin denial must precede central authority")
+
+    async def forbidden_backend(_task: Any) -> Any:
+        raise AssertionError("origin denial must precede execution")
+
+    monkeypatch.setattr(repository_knowledge, "_github_api_document", failing_provider)
+    monkeypatch.setattr(coordinator, "authorize_from_environment", forbidden_central)
+    monkeypatch.setattr(coordinator._legacy, "run_agent", forbidden_backend)
+    result = asyncio.run(coordinator.dispatch_event(
+        "test", {}, requested_roles=[coordinator.AgentRole.ENGINEERING],
+    ))
+    assert result == []
+    receipts = coordinator.last_dispatch_receipts()
+    assert len(receipts) == 1
+    assert receipts[0]["outcome"] == "DENIED"
+    assert receipts[0]["authority_score"] == 0.0
+    assert receipts[0]["reason_codes"] == ("REPOSITORY_KNOWLEDGE_" + reason,)
+
+
+def test_dispatch_denies_incomplete_established_knowledge_before_authority(monkeypatch: Any) -> None:
+    monkeypatch.setattr(coordinator, "establish_repository_knowledge", lambda **_kwargs: {
+        "status": "ESTABLISHED", "snapshot_digest": "6" * 64,
+    })
+
+    def forbidden(**_kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("incomplete binding must deny before central authority")
+
+    async def forbidden_backend(_task: Any) -> Any:
+        raise AssertionError("incomplete binding must deny before execution")
+
+    monkeypatch.setattr(coordinator, "authorize_from_environment", forbidden)
+    monkeypatch.setattr(coordinator._legacy, "run_agent", forbidden_backend)
+    assert asyncio.run(coordinator.dispatch_event(
+        "test", {}, requested_roles=[coordinator.AgentRole.ENGINEERING],
+    )) == []
+    receipts = coordinator.last_dispatch_receipts()
+    assert len(receipts) == 1
+    assert receipts[0]["outcome"] == "DENIED"
+    assert receipts[0]["authority_score"] == 0.0
+    assert receipts[0]["reason_codes"] == ("REPOSITORY_KNOWLEDGE_BINDING_INVALID",)
 
 
 def test_dispatch_denies_before_central_authority_when_repository_knowledge_unavailable(tmp_path: Path, monkeypatch: Any) -> None:

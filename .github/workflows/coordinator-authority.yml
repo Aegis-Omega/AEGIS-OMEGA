@@ -5,6 +5,7 @@ on:
     paths:
       - "agents/**"
       - "harness/**"
+      - "tests/test_github_origin.py"
       - "sovereign-omega-v2/python/tests/test_coordinator_authority.py"
       - ".github/workflows/coordinator-authority.yml"
   workflow_dispatch:
@@ -46,10 +47,13 @@ jobs:
       - name: Run V2 registry authority tests
         run: pytest -q sovereign-omega-v2/python/tests/test_skill_authority.py
 
+      - name: Run GitHub origin regression tests offline
+        run: python -m pytest -q tests/test_github_origin.py
+
       - name: Run coordinator fail-closed tests
         run: pytest -q sovereign-omega-v2/python/tests/test_coordinator_authority.py
 
-      - name: Exercise actual coordinator fail-closed without live agents
+      - name: Exercise GitHub origin and actual coordinator fail-closed without live agents
         env:
           AEGIS_EXECUTION_IDENTITY_JSON: ""
           AEGIS_APPROVAL_GRANT_JSON: ""
@@ -99,7 +103,8 @@ jobs:
               "authority": "DENIED",
               "reason": "IDENTITY_UNAVAILABLE",
               "agent_execution": "NOT_EXECUTED",
-              "provider_calls": 0,
+              "repository_origin": "GITHUB_PROVIDER_VERIFIED",
+              "provider_calls": 0,  # Agent/model provider calls; GitHub readback is required.
               "routing_receipt_hashes": [item["receipt_hash"] for item in receipts],
           }
           encoded = json.dumps(report, sort_keys=True, separators=(",", ":"))
@@ -107,6 +112,6 @@ jobs:
           summary = os.environ.get("GITHUB_STEP_SUMMARY")
           if summary:
               with Path(summary).open("a", encoding="utf-8") as handle:
-                  handle.write("### AEGIS native coordinator (offline)\n\n")
+                  handle.write("### AEGIS native coordinator (GitHub readback; no live agents)\n\n")
                   handle.write(encoded + "\n")
           PY
