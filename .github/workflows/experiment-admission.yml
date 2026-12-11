@@ -49,7 +49,11 @@ jobs:
           if [[ -z "$parent" || "$parent" =~ ^0+$ ]]; then
             parent="$(git rev-parse "${CANDIDATE_SHA}^")"
           fi
-          mapfile -t plans < <(git diff --name-only "$parent" "$CANDIDATE_SHA" -- '.aegis/experiments/*.json')
+          changed_plans=$(git diff --name-only "$parent" "$CANDIDATE_SHA" -- '.aegis/experiments/*.json')
+          plans=()
+          if [[ -n "$changed_plans" ]]; then
+            mapfile -t plans <<< "$changed_plans"
+          fi
           if [[ "${#plans[@]}" -eq 0 ]]; then
             # Not an experiment: there is no plan to admit, so admission has
             # nothing to decide. Batching is still forbidden below.
@@ -61,9 +65,11 @@ jobs:
             printf 'DENIED: at most one changed experiment plan is required; found %s\n' "${#plans[@]}" >&2
             exit 1
           fi
-          echo "has_plan=true" >> "$GITHUB_OUTPUT"
-          echo "parent_sha=$parent" >> "$GITHUB_OUTPUT"
-          echo "plan_path=${plans[0]}" >> "$GITHUB_OUTPUT"
+          {
+            echo "has_plan=true"
+            echo "parent_sha=$parent"
+            echo "plan_path=${plans[0]}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Install exact runtime dependencies
         if: ${{ steps.resolve.outputs.has_plan == 'true' }}
@@ -103,7 +109,8 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/aegis-admission"
           mkdir -p "$out"
-          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct "$CANDIDATE_SHA")"
+          SOURCE_DATE_EPOCH="$(git show -s --format=%ct "$CANDIDATE_SHA")"
+          export SOURCE_DATE_EPOCH
           python3 scripts/integration_ledger.py \
             --write \
             --output-dir "$out" \

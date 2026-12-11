@@ -36,7 +36,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export SOURCE_DATE_EPOCH="$(git show -s --format=%ct "$CANDIDATE_SHA")"
+          SOURCE_DATE_EPOCH="$(git show -s --format=%ct "$CANDIDATE_SHA")"
+          export SOURCE_DATE_EPOCH
           python3 scripts/integration_ledger.py \
             --write \
             --output-dir "$RUNNER_TEMP/integration-ledger" \

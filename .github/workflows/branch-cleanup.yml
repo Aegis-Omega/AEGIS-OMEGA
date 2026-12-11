@@ -114,7 +114,7 @@ jobs:
           fi
           {
             echo '### Branch cleanup'
-            printf 'Main: `%s`\n\n' "$main_sha"
+            printf "Main: \`%s\`\n\n" "$main_sha"
             printf 'Mode: %s; eligible ancestry candidates: %s\n\n' "$MODE" "$(wc -l < "$tmp/plan")"
             echo 'Candidates exclude protected refs and open PR heads/bases. Review external branch-name consumers before apply.'
             echo 'See the job log for exact SHA:branch pairs.'
