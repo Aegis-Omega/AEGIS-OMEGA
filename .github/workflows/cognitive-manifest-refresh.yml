@@ -160,9 +160,11 @@ jobs:
           PY
 
           cp scripts/build-cognitive-manifest.py "$RUNNER_TEMP/trusted-build-cognitive-manifest.py"
-          echo "main_sha=$main_sha" >> "$GITHUB_OUTPUT"
-          echo "state_hash=$parent_hash" >> "$GITHUB_OUTPUT"
-          echo "allowed=true" >> "$GITHUB_OUTPUT"
+          {
+            echo "main_sha=$main_sha"
+            echo "state_hash=$parent_hash"
+            echo "allowed=true"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Checkout explicit target after admission gate
         if: steps.admission.outputs.allowed == 'true'
