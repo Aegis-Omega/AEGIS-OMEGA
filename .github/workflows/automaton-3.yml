@@ -205,7 +205,7 @@ jobs:
                   --repo "$GITHUB_REPOSITORY" \
                   --signer-workflow "$signer" \
                   --source-digest "$GITHUB_SHA" \
-                  --cert-oidc-issuer "https://token.actions.githubusercontent.com/aegis-omega" \
+                  --cert-oidc-issuer "https://token.actions.githubusercontent.com" \
                   --deny-self-hosted-runners \
                   --format json > "$out/$subject_key.verified.json"; then
                 verified=1
@@ -329,7 +329,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --signer-workflow "$signer" \
             --source-digest "$GITHUB_SHA" \
-            --cert-oidc-issuer "https://token.actions.githubusercontent.com/aegis-omega" \
+            --cert-oidc-issuer "https://token.actions.githubusercontent.com" \
             --deny-self-hosted-runners \
             --format json > "$out/CI_LOCAL_IMAGE_OBSERVATION.proof.json"
           SUBJECT="$subject" PROOF="$out/CI_LOCAL_IMAGE_OBSERVATION.proof.json" \
