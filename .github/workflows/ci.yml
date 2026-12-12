@@ -43,8 +43,8 @@ jobs:
       t0_verdict: ${{ steps.verify.outputs.t0_verdict }}
       corruption_count: ${{ steps.verify.outputs.corruption_count }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '20'
           cache: npm
@@ -76,12 +76,12 @@ jobs:
     outputs:
       gates_passed: ${{ steps.run.outputs.passed }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: aegis-cl-psi -> target
-          save-if: "true"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Select preinstalled stable Rust
+        run: |
+          rustup run stable rustc --version
+          rustup run stable cargo --version
+          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
 
       - name: Run gate suite (never --all-features)
         id: run
@@ -109,11 +109,12 @@ jobs:
     runs-on: ubuntu-latest
     needs: membrane
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: aegis-runtime -> target
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Select preinstalled stable Rust
+        run: |
+          rustup run stable rustc --version
+          rustup run stable cargo --version
+          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
 
       - name: Build + test
         run: cd aegis-runtime && cargo build && cargo test
@@ -129,8 +130,8 @@ jobs:
     outputs:
       ts_tests: ${{ steps.suite.outputs.ts_tests }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '20'
           cache: npm
@@ -144,6 +145,7 @@ jobs:
       - name: Gate 8 — Full suite + typecheck + build
         id: suite
         run: |
+          set -eo pipefail
           npm run test -- --reporter=verbose 2>&1 | tee /tmp/ts-results.txt
           npm run typecheck
           npm run build
@@ -161,8 +163,8 @@ jobs:
       run:
         working-directory: sovereign-omega-v2
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.11'
 
@@ -215,8 +217,8 @@ jobs:
       run:
         working-directory: sovereign-omega-v2
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '20'
           cache: npm
@@ -232,15 +234,13 @@ jobs:
     needs: [cl-psi, runtime]
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: llvm-tools-preview
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            aegis-cl-psi -> target
-            aegis-runtime -> target
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Select preinstalled stable Rust
+        run: |
+          rustup run stable rustc --version
+          rustup run stable cargo --version
+          rustup component add --toolchain stable llvm-tools-preview
+          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
 
       - name: Install cargo-llvm-cov
         run: cargo install cargo-llvm-cov --locked
@@ -257,8 +257,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: gate8
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '20'
           cache: npm
@@ -277,8 +277,8 @@ jobs:
       matrix:
         product: [hub, cockpit, platform-picker, hook-generator, content-calendar, tactical]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '20'
           cache: npm
