@@ -8,7 +8,7 @@
       "name": "aegis-omega",
       "source": {
         "source": "local",
-        "path": "./plugins/aegis-omega-openai"
+        "path": "./plugins/aegis-omega"
       },
       "policy": {
         "installation": "AVAILABLE",

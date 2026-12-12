@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aegis-omega",
+  "version": "1.0.2",
+  "description": "AEGIS Omega evidence-first verification workflow for ChatGPT and Codex. Claude-specific Mission Control hooks remain separate and are not enabled by the OpenAI manifests.",
+  "author": {
+    "name": "Aegis-Omega"
+  },
+  "repository": "https://github.com/Aegis-Omega/AEGIS-OMEGA",
+  "extensions": {
+    "com.openai": {
+      "hooks": "./hooks/openai-disabled.json",
+      "interface": {
+        "displayName": "AEGIS Omega",
+        "shortDescription": "Evidence-first verification",
+        "longDescription": "Check engineering claims against actual evidence, source revisions, and execution results. No bundled MCP server or OpenAI lifecycle commands.",
+        "developerName": "Aegis-Omega",
+        "category": "Productivity"
+      }
+    }
+  }
+}
