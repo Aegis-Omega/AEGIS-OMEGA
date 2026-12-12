@@ -13,7 +13,7 @@
     "test:automaton3": "npm run build && node test/automaton3-authority.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.12.1"
+    "@modelcontextprotocol/sdk": "^1.32.2"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
