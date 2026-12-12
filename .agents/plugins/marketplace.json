@@ -1,0 +1,20 @@
+{
+  "name": "aegis-omega",
+  "interface": {
+    "displayName": "AEGIS Omega"
+  },
+  "plugins": [
+    {
+      "name": "aegis-omega",
+      "source": {
+        "source": "local",
+        "path": "./plugins/aegis-omega-openai"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

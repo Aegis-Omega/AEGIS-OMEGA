@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aegis-omega",
+  "version": "1.0.1",
+  "description": "AEGIS Omega evidence-first verification workflow for ChatGPT and Codex. Portable skills package; does not include the Claude-specific Mission Control runtime.",
+  "author": {
+    "name": "Aegis-Omega"
+  },
+  "repository": "https://github.com/Aegis-Omega/AEGIS-OMEGA"
+}
