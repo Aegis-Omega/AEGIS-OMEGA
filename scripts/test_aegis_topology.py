@@ -43,7 +43,7 @@ class TopologyContract(unittest.TestCase):
 
     def test_aegis_specific_roots_have_explicit_owners(self):
         expected = {".aegis": "evidence", "kernel-one": "runtime", "schemas": "packages", "infrastructure": "infrastructure",
-                    ".claude-plugin": "automation", "plugins": "automation", "research": "research"}
+                    ".claude-plugin": "automation", "plugins": "automation", "research": "research", "tests": "tooling"}
         for root, owner in expected.items():
             self.assertEqual(module.OWNERS.get(root), owner)
 

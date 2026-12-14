@@ -26,7 +26,7 @@ OWNERS = {
     "supabase": "integrations", "worker-src": "integrations", "terraform": "infrastructure", "infrastructure": "infrastructure",
     "genomics": "research", "verifiable": "research", "sovereign-mesh": "research",
     "paperclip": "research", "alignment": "research", "security": "security",
-    "docs": "documentation", "reports": "evidence", ".aegis": "evidence", "scripts": "tooling",
+    "docs": "documentation", "reports": "evidence", ".aegis": "evidence", "scripts": "tooling", "tests": "tooling",
     ".github": "automation", ".claude": "automation", ".agent": "automation",
     ".claude-plugin": "automation", "plugins": "automation", "research": "research",
     ".devcontainer": "tooling", ".vscode": "tooling", ".sovereign_context": "documentation",
