@@ -29,7 +29,8 @@ test('every cinematic node navigates to a published operational route',()=>{
 test('sidebar destinations are real and do not duplicate global top navigation on desktop',()=>{
   const block=shell.match(/const SIDE = \[([\s\S]*?)\] as const/)?.[1]??''
   const urls=[...block.matchAll(/href:'([^']+)'/g)].map(m=>m[1])
-  assert.equal(urls.length,8)
+  assert.equal(urls.length,9)
+  assert.ok(urls.includes('/holon'))
   for(const url of urls)assert.ok(valid.has(url),'Unpublished sidebar link '+url)
   assert.match(css,/@media\(min-width:1200px\)/)
   assert.match(css,/\.hg-site \.hg-links\{display:none\}/)
