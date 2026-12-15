@@ -16,8 +16,8 @@ function inspect(ui, stylesheet) {
     menuEscapeRestoresFocus: /if \(event\.key === 'Escape'\) \{\s*setOpen\(false\)\s*menuToggleRef\.current\?\.focus\(\)/.test(ui),
     motionDefaultIsPaused: /const \[motionEnabled,setMotionEnabled\] = useState\(false\)/.test(ui) &&
       /motionEnabled\?'':' hg-motion-paused'/.test(ui),
-    motionControlOutsideHiddenVisual: /<div className="hg-orbit-stage"><Orbit\/><button/.test(ui) &&
-      /className="hg-orbit" aria-hidden="true"/.test(ui),
+    motionControlOutsideHiddenVisual: /<div className="hg-orbit-stage"><div className="hg-focus-visual" aria-hidden="true">/.test(ui) &&
+      /<\/span><\/div><button type="button" className="hg-motion-control"/.test(ui),
     motionIsOperable: /className="hg-motion-control" aria-label="Ambient animation" aria-pressed=\{motionEnabled\}/.test(ui) &&
       /onClick=\{\(\)=>setMotionEnabled\(enabled=>!enabled\)\}/.test(ui),
     orbitAndHolonsStop: /\.hg-motion-paused \.hg-orbit-turn,\s*\.hg-motion-paused \.hg-holon-a,\s*\.hg-motion-paused \.hg-holon-b\s*\{animation-play-state:paused!important\}/.test(stylesheet),

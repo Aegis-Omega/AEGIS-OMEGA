@@ -89,7 +89,7 @@ test('Optimus Evolution geometry regression: original holonic implicit field rep
   const glsl=shader()
   assert.match(glsl, /float holonField\(vec3 p\)/)
   assert.match(glsl, /sin\(p\.x\*5\.8\)\*cos\(p\.y\*5\.8\)/)
-  assert.match(glsl, /float containment=length\(p\)-1\.02/)
+  assert.match(glsl, /return max\(\(abs\(g\)-\.27\)\*\.085,length\(p\)-1\.02\)/)
   assert.match(glsl, /u_concept>\.5\?omega\(p\):holonField\(p\)/)
   assert.doesNotMatch(glsl, /u_concept>\.5\?omega\(p\):octa\(p,1\.01\)/)
 })
