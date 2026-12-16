@@ -40,6 +40,8 @@ def test_tampered_packet_is_reported_not_trusted():
 @pytest.mark.parametrize("payload,code", [
     ("nope", a2a.INVALID_REQUEST),
     ({"jsonrpc": "2.0", "id": 1, "method": "tasks/cancel"}, a2a.METHOD_NOT_FOUND),
+    ({"jsonrpc": "2.0", "id": 1, "method": []}, a2a.INVALID_REQUEST),
+    ({"jsonrpc": "2.0", "id": 1, "method": {"a": 1}}, a2a.INVALID_REQUEST),
     ({"jsonrpc": "2.0", "id": 1, "method": "tasks/get", "params": {"id": "x"}}, a2a.TASK_NOT_FOUND),
     ({"jsonrpc": "2.0", "id": 1, "method": "message/send", "params": {}}, a2a.INVALID_PARAMS),
 ])

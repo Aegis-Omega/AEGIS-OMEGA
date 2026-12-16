@@ -159,3 +159,8 @@ def test_reconcile_does_not_count_another_evidence_kind_as_confirmation():
     for order in ([a, b], [b, a]):
         out = dp.reconcile(order)
         assert out["claims"]["build"]["status"] == "CONFLICT"
+
+
+def test_non_list_evidence_is_rejected_not_raised():
+    r = dp.verify_packet(_packet(claims=[_claim(evidence=1)]))
+    assert not r.ok and "BAD_EVIDENCE:ci" in r.reasons

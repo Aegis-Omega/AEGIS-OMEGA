@@ -6,6 +6,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import merge_gate as mg  # noqa: E402
 
@@ -107,7 +109,7 @@ def test_snapshot_reads_every_page_of_check_runs(monkeypatch):
             ok = {"name": "x", "head_sha": H, "conclusion": "success"}
             return [{"total_count": 31, "check_runs": [ok] * 30}, {"total_count": 31, "check_runs": [run]}]
         if url.endswith("/pulls/7"):
-            return {"base": {"ref": "main", "repo": {"full_name": "Aegis-Omega/AEGIS-OMEGA"}}, "draft": False, "head": {"sha": H}, "mergeable": True}
+            return {"base": {"ref": "main", "sha": "b" * 40, "repo": {"full_name": "Aegis-Omega/AEGIS-OMEGA"}}, "draft": False, "head": {"sha": H}, "mergeable": True, "changed_files": 2}
         raise RuntimeError("no threads in this test")
 
     monkeypatch.setattr(mg, "_gh", fake)
@@ -127,7 +129,7 @@ def _fake_gh(files, threads_pages):
         if "/check-runs" in url:
             return [{"total_count": 0, "check_runs": []}]
         if url.endswith("/pulls/7"):
-            return {"base": {"ref": "main", "repo": {"full_name": "Aegis-Omega/AEGIS-OMEGA"}}, "draft": False, "head": {"sha": H}, "mergeable": True}
+            return {"base": {"ref": "main", "sha": "b" * 40, "repo": {"full_name": "Aegis-Omega/AEGIS-OMEGA"}}, "draft": False, "head": {"sha": H}, "mergeable": True, "changed_files": len(files)}
         raise RuntimeError(url)
     return fake
 
@@ -153,3 +155,46 @@ def test_snapshot_uses_the_canonical_repo_name(monkeypatch):
     done = {None: {"nodes": [], "pageInfo": {"hasNextPage": False, "endCursor": None}}}
     monkeypatch.setattr(mg, "_gh", _fake_gh([{"filename": "docs/a.md"}], done))
     assert mg.snapshot_from_gh("aegis-omega/aegis-omega", 7)["repo"] == "Aegis-Omega/AEGIS-OMEGA"
+
+
+def test_skipped_or_neutral_required_check_is_not_a_pass():
+    for verdict in ("skipped", "neutral"):
+        checks = [dict(c, conclusion=verdict) for c in BASE["checks"]]
+        out = ev(checks=checks)
+        assert out["outcome"] == "DENY" and "REQUIRED_CHECK_MISSING:aegis / automaton-3" in out["reasons"]
+
+
+def test_optional_skipped_check_does_not_deny():
+    extra = {"name": "optional", "head_sha": H, "conclusion": "skipped"}
+    assert ev(checks=BASE["checks"] + [extra])["outcome"] == "ADMIT"
+
+
+def test_truncated_file_list_is_refused(monkeypatch):
+    fake = _fake_gh([{"filename": "docs/a.md"}], {None: {"nodes": [], "pageInfo": {"hasNextPage": False}}})
+
+    def short(*args):
+        out = fake(*args)
+        if args[-1].endswith("/pulls/7"):
+            out["changed_files"] = 3001
+        return out
+    monkeypatch.setattr(mg, "_gh", short)
+    with pytest.raises(RuntimeError, match="file list incomplete"):
+        mg.snapshot_from_gh("Aegis-Omega/AEGIS-OMEGA", 7)
+
+
+def test_cloud_build_configs_need_the_operator():
+    for f in ("sovereign-omega-v2/cloudbuild.yaml", "hub/cloudbuild.yaml"):
+        assert ev(files=[f])["outcome"] == "NEEDS_OPERATOR"
+
+
+def test_policy_is_read_from_the_base_commit(monkeypatch):
+    import base64
+    relaxed = dict(mg.load_policy(), operator_paths=[])
+    seen = []
+
+    def fake(*args):
+        seen.append(args[-1])
+        return {"content": base64.b64encode(json.dumps(relaxed).encode()).decode()}
+    monkeypatch.setattr(mg, "_gh", fake)
+    assert mg.policy_from_base("Aegis-Omega/AEGIS-OMEGA", "b" * 40)["operator_paths"] == []
+    assert seen == ["repos/Aegis-Omega/AEGIS-OMEGA/contents/harness/policies/merge-policy.v1.json?ref=" + "b" * 40]

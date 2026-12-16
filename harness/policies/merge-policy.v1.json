@@ -21,6 +21,7 @@
     "wrangler.jsonc",
     "vercel.json",
     "render.yaml",
+    "*cloudbuild.yaml",
     "docker-compose.yml",
     "DEPLOY.md",
     "SECURITY.md",

@@ -18,11 +18,14 @@ A check run for a different head is STALE and is ignored, never counted as a pas
 The gate only decides. It does not merge, and GitHub branch protection still applies.
 
   merge_gate.py < snapshot.json          evaluate a snapshot
-  merge_gate.py --pr OWNER/REPO#N        build the snapshot with `gh`, then evaluate
+  merge_gate.py --pr OWNER/REPO#N        build the snapshot with `gh`, then evaluate against the
+                                         policy on the PR's base commit
+Run it from a checkout of the protected base, never from the PR's own head.
 Exit codes: 0 ADMIT, 10 NEEDS_OPERATOR, 11 DENY, 2 unusable input.
 """
 from __future__ import annotations
 
+import base64
 import fnmatch
 import hashlib
 import json
@@ -35,7 +38,7 @@ from typing import Any, Mapping, Optional
 ROOT = Path(__file__).resolve().parents[1]
 POLICY_PATH = ROOT / "harness" / "policies" / "merge-policy.v1.json"
 GIT_SHA = re.compile(r"^[0-9a-f]{40}$")
-PASSING = {"success", "neutral", "skipped"}
+NOT_FAILING = {"success", "neutral", "skipped"}  # an optional check may be skipped or neutral
 
 
 def load_policy(path: Path = POLICY_PATH) -> dict:
@@ -97,9 +100,10 @@ def evaluate(pr: Mapping[str, Any], policy: Optional[Mapping[str, Any]] = None) 
     if len(fresh) < policy["min_fresh_checks"]:
         deny.append("NO_CHECKS_ON_EXACT_HEAD")
     for c in fresh:
-        if c.get("conclusion") not in PASSING:
+        if c.get("conclusion") not in NOT_FAILING:
             deny.append(f"CHECK_NOT_PASSING:{c.get('name')}:{c.get('conclusion')}")
-    names = {c.get("name") for c in fresh if c.get("conclusion") in PASSING}
+    # A required check counts only when it actually ran and succeeded.
+    names = {c.get("name") for c in fresh if c.get("conclusion") == "success"}
     for need in policy["required_checks"]:
         if need not in names:
             deny.append(f"REQUIRED_CHECK_MISSING:{need}")
@@ -128,6 +132,10 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
     head = pr["head"]["sha"]
     # Every page: an unread page could hide a failing check run or an operator path.
     pages = _gh("api", "--paginate", "--slurp", f"repos/{repo}/pulls/{number}/files?per_page=100")
+    listed = sum(len(page) for page in pages)
+    # GitHub lists at most 3000 files: a short list could hide an operator or frozen path.
+    if listed != pr.get("changed_files"):
+        raise RuntimeError(f"file list incomplete: {listed} of {pr.get('changed_files')}")
     # A rename moves a path away from its old location: both paths are gated.
     files = sorted({p for page in pages for f in page
                     for p in (f["filename"], f.get("previous_filename")) if p})
@@ -160,9 +168,17 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
         except Exception:  # noqa: BLE001
             pass
     return {"repo": pr["base"]["repo"]["full_name"], "number": number, "base": pr["base"]["ref"], "draft": pr["draft"],
-            "head_sha": head, "live_head_sha": live, "mergeable": pr.get("mergeable"),
+            "head_sha": head, "base_sha": pr["base"]["sha"], "live_head_sha": live, "mergeable": pr.get("mergeable"),
             "unresolved_threads": threads, "files": files,
             "checks": [{"name": r["name"], "head_sha": r["head_sha"], "conclusion": r["conclusion"]} for r in runs]}
+
+
+def policy_from_base(repo: str, base_sha: str) -> dict:
+    """The policy as it stands on the PR's base commit: a PR cannot relax the policy that judges it."""
+    if not GIT_SHA.match(base_sha):
+        raise RuntimeError("base sha missing")
+    blob = _gh("api", f"repos/{repo}/contents/harness/policies/merge-policy.v1.json?ref={base_sha}")
+    return json.loads(base64.b64decode(blob["content"]))
 
 
 def main(argv: list[str]) -> int:
@@ -172,11 +188,11 @@ def main(argv: list[str]) -> int:
             if not m:
                 raise ValueError("expected OWNER/REPO#N")
             snap = snapshot_from_gh(m.group(1), int(m.group(2)))
+            result = evaluate(snap, policy_from_base(snap["repo"], snap["base_sha"]))
         elif len(argv) == 1:
-            snap = json.load(sys.stdin)
+            result = evaluate(json.load(sys.stdin))
         else:
             raise ValueError("usage: merge_gate.py [--pr OWNER/REPO#N] < snapshot.json")
-        result = evaluate(snap)
     except (ValueError, RuntimeError, KeyError, json.JSONDecodeError) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 2

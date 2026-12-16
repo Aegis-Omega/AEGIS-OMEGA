@@ -188,6 +188,8 @@ def verify_packet(packet: Any) -> Verification:
                 r.append(f"RESERVED_TOPIC_CANNOT_BE_VERIFIED:{key}")
             if c.get("kind") == "OBSERVATION":
                 r.append(f"OBSERVATION_CANNOT_BE_VERIFIED:{key}")
+            elif not isinstance(c.get("evidence", []), list):
+                r.append(f"BAD_EVIDENCE:{key}")
             elif not any(_evidence_binds(e, c.get("kind"), head_sha) for e in c.get("evidence") or []):
                 r.append(f"VERIFIED_WITHOUT_MATCHING_EVIDENCE:{key}")
 

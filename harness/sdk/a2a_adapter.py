@@ -100,7 +100,7 @@ def process(data: Any) -> dict:
 
 def handle_rpc(payload: Any) -> dict:
     """JSON-RPC 2.0 dispatch. Always returns a response object."""
-    if not isinstance(payload, dict) or payload.get("jsonrpc") != "2.0" or "method" not in payload:
+    if not isinstance(payload, dict) or payload.get("jsonrpc") != "2.0" or not isinstance(payload.get("method"), str):
         return _error(payload.get("id") if isinstance(payload, dict) else None, INVALID_REQUEST, "invalid request")
     rpc_id, method, params = payload.get("id"), payload["method"], payload.get("params")
     if method in GET_TASK:
