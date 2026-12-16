@@ -204,6 +204,22 @@ def test_authority_evaluator_needs_the_operator():
     assert ev(files=["harness/sdk/sovereign_execution.py"])["outcome"] == "NEEDS_OPERATOR"
 
 
+def test_every_script_a_workflow_runs_needs_the_operator():
+    import glob
+    import re
+    root = Path(__file__).resolve().parent.parent
+    refs = set()
+    for f in glob.glob(str(root / ".github" / "workflows" / "*.y*ml")):
+        refs |= set(re.findall(r"scripts/[A-Za-z0-9_./-]+\.(?:py|sh|mjs|js|ts)", Path(f).read_text()))
+    assert refs
+    loose = sorted(r for r in refs if ev(files=[r])["outcome"] != "NEEDS_OPERATOR")
+    assert loose == []
+
+
+def test_repository_enforcement_policy_needs_the_operator():
+    assert ev(files=["security/repository-enforcement-policy.json"])["outcome"] == "NEEDS_OPERATOR"
+
+
 def test_policy_is_read_from_the_base_commit(monkeypatch):
     import base64
     relaxed = dict(mg.load_policy(), operator_paths=[])

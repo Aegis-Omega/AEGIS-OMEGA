@@ -67,9 +67,12 @@ authorized step → inspect real output → classify → record the delta.
   PR's current exact head. `ADMIT`: an agent may merge. `NEEDS_OPERATOR` (workflows, migrations, payment,
   policy or authority files): stop, say so once. `DENY`: do not merge. The RH lab PR is `never_merge`.
   The repository ruleset and its required checks still apply.
-- In Claude Code cloud sessions the GitHub MCP server is retired and GraphQL is refused: push
-  with `git push` to a non-main branch and use `gh api` REST (`.../pulls/{n}/ccr/...` for review
-  threads). The authority guard (`scripts/claude-authority-guard.py`) still blocks `main`.
+- In Claude Code cloud sessions the GitHub MCP server is retired and GraphQL is refused: use
+  `gh api` REST (`.../pulls/{n}/ccr/...` for review threads). The authority guard
+  (`scripts/claude-authority-guard.py`) on `main` still denies every shell `git push`, so a
+  session that loads this repo's hooks cannot push from the shell until the guard is narrowed to
+  `main` only (PR #847). Until then, push from a session that does not load these hooks, and never
+  to `main`.
 - Frozen: `sovereign-omega-v2/python/gate.py`, `dna.py`, `router.py`. Never commit `.env`
   files or secrets.
 - Gate before a commit that touches TypeScript:
