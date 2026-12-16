@@ -98,6 +98,15 @@ def evaluate(pr: Mapping[str, Any], policy: Optional[Mapping[str, Any]] = None) 
 
     checks = [c for c in pr.get("checks") or [] if isinstance(c, dict)]
     fresh = [c for c in checks if c.get("head_sha") == head]
+    # A rerun of the same check by the same app supersedes the earlier run (e.g. one cancelled
+    # because the PR body was edited); runs without an id are never treated as superseded.
+    latest: dict = {}
+    for c in fresh:
+        if c.get("id") is not None:
+            key = (c.get("app"), c.get("name"))
+            if key not in latest or c["id"] > latest[key]["id"]:
+                latest[key] = c
+    fresh = [c for c in fresh if c.get("id") is None or latest[(c.get("app"), c.get("name"))] is c]
     if len(checks) != len(fresh):
         deny_note = f"STALE_CHECKS_IGNORED:{len(checks) - len(fresh)}"
     else:
@@ -175,7 +184,8 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
     return {"repo": pr["base"]["repo"]["full_name"], "number": number, "base": pr["base"]["ref"], "draft": pr["draft"],
             "head_sha": head, "base_sha": pr["base"]["sha"], "live_head_sha": live, "mergeable": pr.get("mergeable"),
             "unresolved_threads": threads, "files": files,
-            "checks": [{"name": r["name"], "head_sha": r["head_sha"], "conclusion": r["conclusion"]} for r in runs]}
+            "checks": [{"name": r["name"], "head_sha": r["head_sha"], "conclusion": r["conclusion"],
+                        "id": r.get("id"), "app": (r.get("app") or {}).get("slug")} for r in runs]}
 
 
 def policy_from_base(repo: str, base_sha: str) -> dict:

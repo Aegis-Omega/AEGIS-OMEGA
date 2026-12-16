@@ -561,3 +561,16 @@ def test_every_file_a_hook_freezes_is_frozen_for_the_gate_too():
     assert "sovereign-omega-v2/docs/SOVEREIGN_OMEGA_INTEGRATED_SPEC_v2.md" in frozen
     loose = sorted(f for f in frozen if ev(files=[f])["outcome"] != "DENY")
     assert loose == []
+
+
+def test_a_rerun_supersedes_the_cancelled_run_of_the_same_check():
+    body = [{"name": "Body cites current head", "head_sha": H, "conclusion": "cancelled", "id": 1, "app": "github-actions"},
+            {"name": "Body cites current head", "head_sha": H, "conclusion": "success", "id": 2, "app": "github-actions"}]
+    checks = [c for c in BASE["checks"] if c["name"] != "Body cites current head"] + body
+    assert ev(checks=checks)["outcome"] == "ADMIT"
+    # The newest run decides: a later failure is not hidden by an earlier success.
+    body[0]["id"], body[1]["id"] = 2, 1
+    assert ev(checks=checks)["outcome"] == "DENY"
+    # Another app's run of the same name supersedes nothing.
+    body[0].update(id=3, app="other-app")
+    assert ev(checks=checks)["outcome"] == "DENY"
