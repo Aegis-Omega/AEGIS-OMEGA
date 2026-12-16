@@ -350,3 +350,44 @@ def test_registries_the_authority_code_reads_need_the_operator():
     assert "harness/skill_tree.json" in data
     loose = sorted(d for d in data if ev(files=[d])["outcome"] != "NEEDS_OPERATOR")
     assert loose == []
+
+
+def test_bootstrap_without_gate_or_policy_on_base_needs_the_operator(monkeypatch, capsys):
+    snap = copy.deepcopy(BASE)
+    snap["base_sha"] = "b" * 40
+    monkeypatch.setattr(mg, "snapshot_from_gh", lambda repo, n: snap)
+
+    def gh_404(*args):
+        raise RuntimeError("gh: Not Found (HTTP 404)")
+    monkeypatch.setattr(mg, "_gh", gh_404)
+    assert mg.main(["merge_gate.py", "--pr", "Aegis-Omega/AEGIS-OMEGA#7"]) == 10
+    out = json.loads(capsys.readouterr().out)
+    assert out["outcome"] == "NEEDS_OPERATOR" and "EVALUATOR_NOT_ON_BASE" in out["reasons"]
+
+
+def test_bootstrap_still_denies_a_failing_pr(monkeypatch, capsys):
+    snap = copy.deepcopy(BASE)
+    snap["base_sha"], snap["draft"] = "b" * 40, True
+    monkeypatch.setattr(mg, "snapshot_from_gh", lambda repo, n: snap)
+    monkeypatch.setattr(mg, "_gh", lambda *a: (_ for _ in ()).throw(RuntimeError("HTTP 404")))
+    assert mg.main(["merge_gate.py", "--pr", "Aegis-Omega/AEGIS-OMEGA#7"]) == 11
+
+
+def test_every_enforcer_of_an_authority_decision_needs_the_operator():
+    """Any source, in any language, that calls an authority evaluator decides whether an effect runs."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    calls = re.compile(r"automaton3-authority\.py|harness\.sdk\.authority_client|\bAuthorityEvaluator\b")
+    skip = ("node_modules", "/tests/", "/test/", ".test.", "/test_", "/dist/", "/build/")
+    enforcers = set()
+    for f in root.rglob("*"):
+        if f.suffix not in (".py", ".ts", ".tsx", ".js", ".mjs", ".cjs") or not f.is_file():
+            continue
+        rel = f.relative_to(root).as_posix()
+        if any(s in "/" + rel for s in skip) or f.name.startswith("test"):
+            continue
+        if calls.search(f.read_text(errors="ignore")):
+            enforcers.add(rel)
+    assert "sovereign-omega-v2/mcp-server/src/index.ts" in enforcers
+    loose = sorted(e for e in enforcers if ev(files=[e])["outcome"] != "NEEDS_OPERATOR")
+    assert loose == []

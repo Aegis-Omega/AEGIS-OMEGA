@@ -220,11 +220,20 @@ def main(argv: list[str]) -> int:
                 if os.environ.get("AEGIS_MERGE_GATE_FROM_BASE"):
                     raise RuntimeError("base evaluator differs from itself")
                 return run_base_evaluator(base_code, argv)
-            result = evaluate(snap, policy_from_base(snap["repo"], snap["base_sha"]))
-            if base_code is None and result["outcome"] == "ADMIT":
-                # No gate on the base to check this copy against: the operator decides.
-                result = _result("NEEDS_OPERATOR", result["reasons"] + ["EVALUATOR_NOT_ON_BASE"], snap,
-                                 policy_from_base(snap["repo"], snap["base_sha"]))
+            if base_code is None:
+                # Bootstrap: no gate on the base to check this copy against. The base may not carry the
+                # policy either; then judge with the local one, and never above NEEDS_OPERATOR.
+                try:
+                    policy = policy_from_base(snap["repo"], snap["base_sha"])
+                except RuntimeError as exc:
+                    if "404" not in str(exc) and "Not Found" not in str(exc):
+                        raise
+                    policy = load_policy()
+                result = evaluate(snap, policy)
+                if result["outcome"] == "ADMIT":
+                    result = _result("NEEDS_OPERATOR", result["reasons"] + ["EVALUATOR_NOT_ON_BASE"], snap, policy)
+            else:
+                result = evaluate(snap, policy_from_base(snap["repo"], snap["base_sha"]))
         elif len(argv) == 1:
             result = evaluate(json.load(sys.stdin))
         else:

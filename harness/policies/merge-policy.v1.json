@@ -37,6 +37,7 @@
     "harness/sdk/skill_authority.py",
     "harness/skill_tree.json",
     "agents/coordinator.py",
+    "sovereign-omega-v2/mcp-server/src/index.ts",
     "agents/tools.py",
     "agents/tool_runner.py",
     "vertex/serve.py",
