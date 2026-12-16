@@ -35,6 +35,7 @@
     "harness/sdk/sovereign_execution.py",
     "harness/sdk/authority_client.py",
     "harness/sdk/skill_authority.py",
+    "harness/skill_tree.json",
     "agents/coordinator.py",
     "agents/tools.py",
     "agents/tool_runner.py",

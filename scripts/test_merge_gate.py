@@ -330,3 +330,23 @@ def test_pr_mode_without_a_gate_on_base_cannot_admit(monkeypatch, capsys):
 def test_base_evaluator_really_replaces_the_local_copy(tmp_path):
     stub = b"import sys\nprint('BASE', sys.argv[1:])\nraise SystemExit(11)\n"
     assert mg.run_base_evaluator(stub, ["merge_gate.py", "--pr", "o/r#1"]) == 11
+
+
+def test_registries_the_authority_code_reads_need_the_operator():
+    """Data an authority module decides from is authority too: a PR must not rewrite the evidence that admits it."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    policy = mg.load_policy()
+    authority = [p for p in policy["operator_paths"] if p.endswith(".py") and "*" not in p and (root / p).is_file()]
+    harness_files = {f.name: f.relative_to(root).as_posix() for f in (root / "harness").rglob("*")
+                     if f.suffix in (".json", ".yaml", ".yml")}
+    data = set()
+    for mod in authority:
+        for lit in re.findall(r"[\"']([A-Za-z0-9_./-]+\.(?:json|ya?ml))[\"']", (root / mod).read_text(errors="ignore")):
+            if lit.startswith("harness/"):
+                data.add(lit)
+            elif "/" not in lit and lit in harness_files:
+                data.add(harness_files[lit])
+    assert "harness/skill_tree.json" in data
+    loose = sorted(d for d in data if ev(files=[d])["outcome"] != "NEEDS_OPERATOR")
+    assert loose == []
