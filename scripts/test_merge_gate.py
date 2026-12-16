@@ -110,3 +110,36 @@ def test_snapshot_reads_every_page_of_check_runs(monkeypatch):
     snap = mg.snapshot_from_gh("Aegis-Omega/AEGIS-OMEGA", 7)
     assert snap["files"] == ["docs/a.md", "docs/b.md"] and len(snap["checks"]) == 31
     assert "CHECK_NOT_PASSING:lint:failure" in mg.evaluate(snap)["reasons"]
+
+
+def _fake_gh(files, threads_pages):
+    def fake(*args):
+        url = args[-1]
+        if args[:2] == ("api", "graphql"):
+            cursor = next((a[2:] for a in args if a.startswith("c=")), None)
+            return {"data": {"repository": {"pullRequest": {"reviewThreads": threads_pages[cursor]}}}}
+        if url.endswith("/files?per_page=100"):
+            return [files]
+        if "/check-runs" in url:
+            return [{"total_count": 0, "check_runs": []}]
+        if url.endswith("/pulls/7"):
+            return {"base": {"ref": "main"}, "draft": False, "head": {"sha": H}, "mergeable": True}
+        raise RuntimeError(url)
+    return fake
+
+
+def test_snapshot_counts_unresolved_threads_on_every_page(monkeypatch):
+    pages = {None: {"nodes": [{"isResolved": True}] * 100, "pageInfo": {"hasNextPage": True, "endCursor": "p2"}},
+             "p2": {"nodes": [{"isResolved": False}], "pageInfo": {"hasNextPage": False, "endCursor": None}}}
+    monkeypatch.setattr(mg, "_gh", _fake_gh([{"filename": "docs/a.md"}], pages))
+    assert mg.snapshot_from_gh("Aegis-Omega/AEGIS-OMEGA", 7)["unresolved_threads"] == 1
+
+
+def test_rename_away_from_frozen_path_is_still_gated(monkeypatch):
+    done = {None: {"nodes": [], "pageInfo": {"hasNextPage": False, "endCursor": None}}}
+    files = [{"filename": "sovereign-omega-v2/python/gate_old.py",
+              "previous_filename": "sovereign-omega-v2/python/gate.py", "status": "renamed"}]
+    monkeypatch.setattr(mg, "_gh", _fake_gh(files, done))
+    snap = mg.snapshot_from_gh("Aegis-Omega/AEGIS-OMEGA", 7)
+    assert "sovereign-omega-v2/python/gate.py" in snap["files"]
+    assert "FROZEN_PATH:sovereign-omega-v2/python/gate.py" in mg.evaluate(snap)["reasons"]

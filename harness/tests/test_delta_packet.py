@@ -139,3 +139,23 @@ def test_unknown_does_not_create_conflict():
     a = _packet([_claim(key="x", kind="OBSERVATION", status="REPORTED", value="1")], assistant="claude")
     b = _packet([_claim(key="x", kind="OBSERVATION", status="UNKNOWN", value=None)], assistant="codex")
     assert dp.reconcile([a, b])["claims"]["x"]["status"] == "REPORTED"
+
+
+@pytest.mark.parametrize("path,bad", [(("sender", "assistant"), []), (("claims", 0, "kind"), ["HOSTED_CI"]),
+                                      (("claims", 0, "status"), {"x": 1}), (("claims", 0, "topic"), [])])
+def test_non_string_fields_give_reasons_not_type_errors(path, bad):
+    p = copy.deepcopy(_packet())
+    target = p
+    for k in path[:-1]:
+        target = target[k]
+    target[path[-1]] = bad
+    v = dp.verify_packet(p)
+    assert not v.ok and v.reasons
+
+
+def test_reconcile_does_not_count_another_evidence_kind_as_confirmation():
+    a = _packet([_claim(key="build", kind="COMPILATION")], assistant="claude")
+    b = _packet([_claim(key="build", kind="DEPLOYMENT")], assistant="codex")
+    for order in ([a, b], [b, a]):
+        out = dp.reconcile(order)
+        assert out["claims"]["build"]["status"] == "CONFLICT"

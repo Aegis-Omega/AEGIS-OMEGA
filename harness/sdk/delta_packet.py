@@ -134,7 +134,7 @@ def verify_packet(packet: Any) -> Verification:
         r.append("BAD_PREV_HASH")
 
     sender = packet.get("sender")
-    if not (isinstance(sender, dict) and sender.get("assistant") in ASSISTANTS and _is_text(sender.get("session"), 200)):
+    if not (isinstance(sender, dict) and isinstance(sender.get("assistant"), str) and sender["assistant"] in ASSISTANTS and _is_text(sender.get("session"), 200)):
         r.append("BAD_SENDER")
     wu = packet.get("work_unit")
     if not (isinstance(wu, dict) and _is_text(wu.get("id"), 128) and _is_text(wu.get("summary"))):
@@ -175,15 +175,16 @@ def verify_packet(packet: Any) -> Verification:
         if key in seen:
             r.append(f"DUPLICATE_CLAIM:{key}")
         seen.add(key)
-        if c.get("kind") not in CLAIM_KINDS:
+        # Untrusted input: a list or dict here must give a reason, not a TypeError.
+        if not (isinstance(c.get("kind"), str) and c["kind"] in CLAIM_KINDS):
             r.append(f"BAD_CLAIM_KIND:{key}")
-        if c.get("status") not in STATUS_RANK:
+        if not (isinstance(c.get("status"), str) and c["status"] in STATUS_RANK):
             r.append(f"BAD_STATUS:{key}")
             continue
         if not (c.get("value") is None or isinstance(c["value"], (str, int, bool))):
             r.append(f"BAD_VALUE:{key}")
         if c["status"] == "VERIFIED":
-            if c.get("topic") in RESERVED_TOPICS:
+            if isinstance(c.get("topic"), str) and c["topic"] in RESERVED_TOPICS:
                 r.append(f"RESERVED_TOPIC_CANNOT_BE_VERIFIED:{key}")
             if c.get("kind") == "OBSERVATION":
                 r.append(f"OBSERVATION_CANNOT_BE_VERIFIED:{key}")
@@ -244,8 +245,9 @@ def freshness(packet: Mapping[str, Any], live_sha: str, *, is_ancestor: Optional
 def reconcile(packets: Sequence[Any]) -> dict:
     """Merge claims across packets. Only valid packets contribute.
 
-    Per claim_key: if non-UNKNOWN positions disagree on `value` the result is
-    CONFLICT and every position is listed. Otherwise the highest status wins and
+    Per claim_key: if non-UNKNOWN positions disagree on `value` or on evidence
+    `kind` the result is CONFLICT and every position is listed (one kind of
+    evidence never counts as a confirmation of another). Otherwise the highest status wins and
     `confirmations` counts distinct assistants that hold the same position."""
     rejected: list[dict] = []
     positions: dict[str, list[dict]] = {}
@@ -262,7 +264,7 @@ def reconcile(packets: Sequence[Any]) -> dict:
     claims: dict[str, dict] = {}
     for key, pos in sorted(positions.items()):
         live = [x for x in pos if x["status"] != "UNKNOWN"]
-        values = {json.dumps(x["value"], sort_keys=True) for x in live}
+        values = {json.dumps([x["kind"], x["value"]], sort_keys=True) for x in live}
         if len(values) > 1:
             claims[key] = {"status": "CONFLICT", "value": None, "positions": pos}
             continue

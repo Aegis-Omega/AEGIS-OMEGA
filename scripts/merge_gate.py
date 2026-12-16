@@ -126,7 +126,9 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
     head = pr["head"]["sha"]
     # Every page: an unread page could hide a failing check run or an operator path.
     pages = _gh("api", "--paginate", "--slurp", f"repos/{repo}/pulls/{number}/files?per_page=100")
-    files = [f["filename"] for page in pages for f in page]
+    # A rename moves a path away from its old location: both paths are gated.
+    files = sorted({p for page in pages for f in page
+                    for p in (f["filename"], f.get("previous_filename")) if p})
     pages = _gh("api", "--paginate", "--slurp", f"repos/{repo}/commits/{head}/check-runs?per_page=100")
     runs = [r for page in pages for r in page["check_runs"]]
     if len(runs) != pages[0]["total_count"]:
@@ -135,15 +137,23 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
     threads: Optional[int] = None
     try:
         owner, name = repo.split("/")
-        q = ("query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p)"
-             "{reviewThreads(first:100){nodes{isResolved}}}}}")
-        data = _gh("api", "graphql", "-f", f"query={q}", "-F", f"o={owner}", "-F", f"n={name}", "-F", f"p={number}")
-        nodes = data["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]
-        threads = sum(1 for n in nodes if not n["isResolved"])
+        q = ("query($o:String!,$n:String!,$p:Int!,$c:String){repository(owner:$o,name:$n){pullRequest(number:$p)"
+             "{reviewThreads(first:100,after:$c){nodes{isResolved} pageInfo{hasNextPage endCursor}}}}}")
+        count, cursor = 0, None
+        while True:  # every page: a later unresolved thread must not be missed
+            args = ["api", "graphql", "-f", f"query={q}", "-F", f"o={owner}", "-F", f"n={name}", "-F", f"p={number}"]
+            if cursor:
+                args += ["-f", f"c={cursor}"]
+            rt = _gh(*args)["data"]["repository"]["pullRequest"]["reviewThreads"]
+            count += sum(1 for n in rt["nodes"] if not n["isResolved"])
+            if not rt["pageInfo"]["hasNextPage"]:
+                break
+            cursor = rt["pageInfo"]["endCursor"]
+        threads = count
     except Exception:  # noqa: BLE001 - unknown stays None and is denied
         try:  # REST mirror of review threads where GraphQL is refused (Claude Code cloud sessions)
-            data = _gh("api", f"repos/{repo}/pulls/{number}/ccr/review_threads")
-            nodes = data.get("review_threads", data) if isinstance(data, dict) else data
+            pages = _gh("api", "--paginate", "--slurp", f"repos/{repo}/pulls/{number}/ccr/review_threads?per_page=100")
+            nodes = [n for page in pages for n in (page.get("review_threads", []) if isinstance(page, dict) else page)]
             threads = sum(1 for n in nodes if not (n.get("resolved") or n.get("isResolved")))
         except Exception:  # noqa: BLE001
             pass
