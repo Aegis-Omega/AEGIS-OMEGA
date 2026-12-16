@@ -262,7 +262,8 @@ def reconcile(packets: Sequence[Any]) -> dict:
     `kind` the result is CONFLICT and every position is listed (one kind of
     evidence never counts as a confirmation of another). Otherwise the highest status wins and
     `confirmations` counts distinct assistants that hold the same position.
-    Positions about different head SHAs never confirm each other: when a key
+    Positions about different heads never confirm each other. A head is the
+    pair repo@sha, so a fork sharing a commit is a separate head. When a key
     spans several heads the result is SPLIT_BY_HEAD with one merge per head."""
     rejected: list[dict] = []
     positions: dict[str, list[dict]] = {}
@@ -273,7 +274,7 @@ def reconcile(packets: Sequence[Any]) -> dict:
             continue
         for c in p["claims"]:
             positions.setdefault(c["claim_key"], []).append({
-                "assistant": p["sender"]["assistant"], "seq": p["seq"], "head": p["head"]["sha"],
+                "assistant": p["sender"]["assistant"], "seq": p["seq"], "head": p["head"]["repo"] + "@" + p["head"]["sha"],
                 "status": c["status"], "kind": c["kind"], "value": c.get("value"),
             })
     claims: dict[str, dict] = {}

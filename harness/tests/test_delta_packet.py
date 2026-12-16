@@ -11,6 +11,7 @@ from harness.sdk import delta_packet as dp
 HEAD = "a" * 40
 OTHER = "b" * 40
 ART = "c" * 64
+REPO = "Aegis-Omega/AEGIS-OMEGA"
 
 
 def _head(sha=HEAD):
@@ -171,6 +172,16 @@ def test_claims_about_different_heads_never_confirm_each_other():
     b = _packet([_claim(status="OPEN", value="green")], assistant="codex", head=_head(OTHER))
     out = dp.reconcile([a, b])["claims"]["ci"]
     assert out["status"] == "SPLIT_BY_HEAD"
-    assert out["by_head"][HEAD]["status"] == "VERIFIED"
-    assert out["by_head"][HEAD]["confirmations"] == 1
-    assert out["by_head"][OTHER]["status"] == "OPEN"
+    assert out["by_head"][REPO + "@" + HEAD]["status"] == "VERIFIED"
+    assert out["by_head"][REPO + "@" + HEAD]["confirmations"] == 1
+    assert out["by_head"][REPO + "@" + OTHER]["status"] == "OPEN"
+
+
+def test_same_sha_in_another_repo_is_another_head():
+    a = _packet(assistant="claude")
+    fork = dict(_head(), repo="someone/AEGIS-OMEGA")
+    b = _packet([_claim(status="OPEN", value="green")], assistant="codex", head=fork)
+    out = dp.reconcile([a, b])["claims"]["ci"]
+    assert out["status"] == "SPLIT_BY_HEAD"
+    assert out["by_head"][REPO + "@" + HEAD]["status"] == "VERIFIED"
+    assert out["by_head"]["someone/AEGIS-OMEGA@" + HEAD]["status"] == "OPEN"
