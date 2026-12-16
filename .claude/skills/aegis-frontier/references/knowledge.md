@@ -1,0 +1,13 @@
+# Knowledge continuity and archive recovery
+
+Use existing normalized Knowledge & Evidence Intelligence index first. The 10 Dec 2026 workbook (source map) is a baseline, not a fresh count. Do not repeat full inventory unless necessary; filter UNINSPECTED / METADATA_ONLY, rank by concrete reusable proof/algorithm and open obligation. Search existing library, connected Drive/Dropbox/Spaces/GitHub with authorized scope; use exact file IDs; inspect actual source before summarizing. For zipped research lanes, the 43-entry manifest is a pointer: fetch a bundle only if authorized, check its trusted SHA, use `git bundle verify` locally and compare refs to manifest; do not delete branches.
+
+Maintain three separate layers: HISTORY event and prior result; KNOWLEDGE proposition with source and scope; CAPABILITY method with successful observed runs and admission. Store facts as append-only nodes plus provenance/causal edges; use stable IDs, source version, hashes, timestamp, verification scope, conflict and supersedes links. Avoid rewriting prior observations. Reference existing checkpoint rather than copying raw data or PII into prompts. Handle drift: re-read authoritative source, retain contradiction and both dates, never silently overwrite. Restrict access and share only minimal relevant summaries.
+
+For memory/S.W.A.R.M. experiments compare no memory / retrieval / consolidation / offline replay on same tasks and budget. Measure retrieval precision and citation accuracy, contradictions, false recollection, coverage, latency and cost. Include poisoning and revoked-source negatives. An apparent recall is not factual truth; a generated memory candidate remains a hypothesis until evidence-bound. Context compaction should preserve task ID, exact sources/hashes, decisions, failures, next obligation and constraints; re-verify critical state after resume. The host may not persist state; explicitly return handoff if storage unavailable.
+
+For task/session handoff, apply the canonical TAR-12 checklist and the local transport-screening procedure in [operational continuity](operational-continuity.md). Use existing authoritative storage; no parallel database or automatic promotion.
+
+Cross-domain retrieval: extract actual theorem or algorithm with assumptions, testable quantities, negative results and reproducible steps. Link to related structure, not just keywords. Reuse same identifiers in evidence ledger. Output a delta and unresolved source coverage, not another speculative inventory.
+
+Sources: `WORKSPACE_MEMORY_MODEL.md` describes an append-only provenance DAG, research lanes manifest, normalized workbook, mathematical knowledge delta (2026-12-10). No claim of global coverage of all connected data.

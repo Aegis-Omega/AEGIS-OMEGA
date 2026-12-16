@@ -1,0 +1,308 @@
+{
+  "schema": "aegis.skill_source_snapshot.v2",
+  "observed_utc_date": "2026-10-24",
+  "origin": "GitHub connector read-only inspection",
+  "authority_effect": "NONE",
+  "execution_effect": "NONE",
+  "items": [
+    {
+      "id": "ag_issue_776",
+      "type": "issue",
+      "repository": "Aegis-Omega/AEGIS-OMEGA",
+      "number": 776,
+      "state": "open",
+      "title": "ApprovalGrant signature-root authority binding",
+      "url": "https://github.com/Aegis-Omega/AEGIS-OMEGA/issues/776",
+      "observed": "2026-10-24",
+      "confidence": "metadata_observed",
+      "tags": [
+        "execution",
+        "evolution",
+        "connector-triage"
+      ],
+      "decision": "BLOCK: signature_root format is not signature verification; never synthesize operator approval"
+    },
+    {
+      "id": "ag_issue_774",
+      "type": "issue",
+      "repository": "Aegis-Omega/AEGIS-OMEGA",
+      "number": 774,
+      "state": "open",
+      "title": "GCP Data Insights pre-billing audit",
+      "url": "https://github.com/Aegis-Omega/AEGIS-OMEGA/issues/774",
+      "observed": "2026-10-24",
+      "confidence": "metadata_observed",
+      "tags": [
+        "cloud-recovery",
+        "execution"
+      ],
+      "decision": "HOLD / NO_NEW_SPEND absent explicit operator authority; billing effective 2026-10-27 per issue"
+    },
+    {
+      "id": "ag_pr_773",
+      "type": "pull",
+      "repository": "Aegis-Omega/AEGIS-OMEGA",
+      "number": 773,
+      "state": "open",
+      "draft": true,
+      "head_sha": "6f1869054893459cf478cf58cb10a5cca955fbaa",
+      "base_sha": "495bfd85d79abcb2b4f6898fe9c156488492426a",
+      "title": "Dendritic information mesh",
+      "url": "https://github.com/Aegis-Omega/AEGIS-OMEGA/pull/773",
+      "observed": "2026-10-24",
+      "confidence": "metadata_observed",
+      "tags": [
+        "evolution",
+        "execution"
+      ],
+      "decision": "Existing issue_evolution + optimus_company_tick are read-only selection; admission != selection; exact HEAD differs from stale PR-body references"
+    },
+    {
+      "id": "ag_pr_775",
+      "type": "pull",
+      "repository": "Aegis-Omega/AEGIS-OMEGA",
+      "number": 775,
+      "state": "open",
+      "draft": true,
+      "head_sha": "bb5b8ad6c5e3d82d932104ab32febf69872d490a",
+      "base_sha": "495bfd85d79abcb2b4f6898fe9c156488492426a",
+      "title": "Runtime, MCP and deployment bindings",
+      "url": "https://github.com/Aegis-Omega/AEGIS-OMEGA/pull/775",
+      "observed": "2026-10-24",
+      "confidence": "metadata_observed",
+      "tags": [
+        "connector-triage",
+        "cloud-recovery",
+        "execution"
+      ],
+      "decision": "Reuse existing Bridge, Cockpit, Studio, MCP; local test claims are not hosted CI admission"
+    },
+    {
+      "id": "rh_pr_90",
+      "type": "pull",
+      "repository": "tarikskalic33/formal-conjectures",
+      "number": 90,
+      "state": "open",
+      "draft": false,
+      "head_sha": "b4170d0c1c39940948adcbd89ec4fcc1b4c2e061",
+      "base_sha": "85a769942f822091db18b4e4a90a7e7907bb76ae",
+      "title": "CvS low-block exact transport RH integration",
+      "url": "https://github.com/tarikskalic33/formal-conjectures/pull/90",
+      "observed": "2026-10-24",
+      "confidence": "metadata_observed",
+      "tags": [
+        "lean-proof-audit",
+        "execution"
+      ],
+      "decision": "Do not equate branch integration, successful run, or generated proof graph with unconditional RH; direct proof+axiom gate required"
+    },
+    {
+      "id": "rh_pr_91",
+      "type": "pull",
+      "repository": "tarikskalic33/formal-conjectures",
+      "number": 91,
+      "state": "open",
+      "draft": true,
+      "head_sha": "d6dc5256a0a73773438cad49da222ff239b3aaf6",
+      "base_sha": "85a769942f822091db18b4e4a90a7e7907bb76ae",
+      "title": "Isolated copyright headers repair",
+      "url": "https://github.com/tarikskalic33/formal-conjectures/pull/91",
+      "observed": "2026-10-24",
+      "confidence": "metadata_observed",
+      "tags": [
+        "lean-proof-audit",
+        "execution"
+      ],
+      "decision": "Draft/isolated, no merge; historical PR-body 932df61 is not current head"
+    },
+    {
+      "id": "rh_agents",
+      "type": "file",
+      "repository": "tarikskalic33/formal-conjectures",
+      "path": "AGENTS.md",
+      "ref": "main",
+      "blob_sha": "7b2593ef0e0d8944c6e32f72c2468079cc04aa3b",
+      "url": "https://github.com/tarikskalic33/formal-conjectures/blob/main/AGENTS.md",
+      "observed": "2026-10-24",
+      "confidence": "file_blob_observed",
+      "tags": [
+        "lean-proof-audit",
+        "execution"
+      ],
+      "decision": "Repository statements vs proof artifacts; check narrowed build and changes"
+    },
+    {
+      "id": "rh_proofs",
+      "type": "file",
+      "repository": "tarikskalic33/formal-conjectures",
+      "path": "PROOFS.md",
+      "ref": "main",
+      "blob_sha": "edf4eb1afdbf0182fd9ac603d0f23adf97003d4c",
+      "url": "https://github.com/tarikskalic33/formal-conjectures/blob/main/PROOFS.md",
+      "observed": "2026-10-24",
+      "confidence": "file_blob_observed",
+      "tags": [
+        "lean-proof-audit"
+      ],
+      "decision": "A compiled sorry file is not a proof. Use #print axioms; formal_proof linked source must entail target"
+    },
+    {
+      "id": "rh_contributing",
+      "type": "file",
+      "repository": "tarikskalic33/formal-conjectures",
+      "path": "CONTRIBUTING.md",
+      "ref": "main",
+      "blob_sha": "afe4fa32c8d2f9ede2165d099195d10387310bf7",
+      "url": "https://github.com/tarikskalic33/formal-conjectures/blob/main/CONTRIBUTING.md",
+      "observed": "2026-10-24",
+      "confidence": "file_blob_observed",
+      "tags": [
+        "lean-proof-audit"
+      ],
+      "decision": "25-50 line limit for long statements repo proof; longer proofs external and linked"
+    },
+    {
+      "id": "rh_submission_handoff",
+      "type": "file",
+      "repository": "tarikskalic33/formal-conjectures",
+      "path": "research/rh/assembly/OFFICIAL_CHECKPOINT_HANDOFF.md",
+      "ref": "49ac30550dab89396aed0a9f04421437b8051b28",
+      "blob_sha": "5b2eabaf8e77cb9308999055cfe9b99250c51015",
+      "url": "https://github.com/tarikskalic33/formal-conjectures/blob/49ac30550dab89396aed0a9f04421437b8051b28/research/rh/assembly/OFFICIAL_CHECKPOINT_HANDOFF.md",
+      "observed": "2026-10-24",
+      "confidence": "historical_pinned_blob",
+      "tags": [
+        "lean-proof-audit",
+        "execution"
+      ],
+      "decision": "Read actual exact-source gate script; handoff is a historical pinned record, not current CI result"
+    },
+    {
+      "id": "rh_checkpoint_restorer",
+      "type": "file",
+      "repository": "tarikskalic33/formal-conjectures",
+      "path": "scripts/rh_restore_source_bound_oleans.py",
+      "ref": "49ac30550dab89396aed0a9f04421437b8051b28",
+      "blob_sha": "6c2f322df4ad3fb635cae6b445538272c2a7ed0a",
+      "url": "https://github.com/tarikskalic33/formal-conjectures/blob/49ac30550dab89396aed0a9f04421437b8051b28/scripts/rh_restore_source_bound_oleans.py",
+      "observed": "2026-10-24",
+      "confidence": "historical_pinned_blob",
+      "tags": [
+        "lean-proof-audit"
+      ],
+      "decision": "Reuse only source-bound SHA verified .olean; target/axiom-audited declarations must recompile"
+    },
+    {
+      "id": "rh_workflow",
+      "type": "file",
+      "repository": "tarikskalic33/formal-conjectures",
+      "path": ".github/workflows/rh-cofinal-actual-schur-v1.yml",
+      "ref": "b4170d0c1c39940948adcbd89ec4fcc1b4c2e061",
+      "blob_sha": "bd4b10a18356846a1795845363af75985977dffc",
+      "url": "https://github.com/tarikskalic33/formal-conjectures/blob/b4170d0c1c39940948adcbd89ec4fcc1b4c2e061/.github/workflows/rh-cofinal-actual-schur-v1.yml",
+      "observed": "2026-10-24",
+      "confidence": "file_blob_observed",
+      "tags": [
+        "lean-proof-audit"
+      ],
+      "decision": "Exact SHA checkout, non-cancelling cofinal runs and pinned toolchain; workflow presence != successful run"
+    },
+    {
+      "id": "ag_readme",
+      "type": "file",
+      "repository": "Aegis-Omega/AEGIS-OMEGA",
+      "path": "README.md",
+      "ref": "main",
+      "blob_sha": "0d660c55de011dccdb6e2d160cb84921015011e9",
+      "url": "https://github.com/Aegis-Omega/AEGIS-OMEGA/blob/main/README.md",
+      "observed": "2026-10-24",
+      "confidence": "file_blob_observed",
+      "tags": [
+        "evolution",
+        "execution"
+      ],
+      "decision": "AdaptivePower <= ReplayVerifiability; canonical runtime / existing governance tests"
+    },
+    {
+      "id": "ag_map",
+      "type": "file",
+      "repository": "Aegis-Omega/AEGIS-OMEGA",
+      "path": "REPO_MAP.md",
+      "ref": "main",
+      "blob_sha": "d2880a593eaf0bc34b3221a5f446bd07b478ed9a",
+      "url": "https://github.com/Aegis-Omega/AEGIS-OMEGA/blob/main/REPO_MAP.md",
+      "observed": "2026-10-24",
+      "confidence": "file_blob_observed",
+      "tags": [
+        "evolution",
+        "connector-triage"
+      ],
+      "decision": "Existing harness/skill_tree.json, src/skill-harness, issue_evolution; map is dated, code wins"
+    },
+    {
+      "id": "ag_handoff",
+      "type": "file",
+      "repository": "Aegis-Omega/AEGIS-OMEGA",
+      "path": "HANDOFF.md",
+      "ref": "main",
+      "blob_sha": "92c718bc35ec2418c425f03ff0107c26523fe41a",
+      "url": "https://github.com/Aegis-Omega/AEGIS-OMEGA/blob/main/HANDOFF.md",
+      "observed": "2026-10-24",
+      "confidence": "file_blob_observed",
+      "tags": [
+        "evolution",
+        "execution",
+        "cloud-recovery"
+      ],
+      "decision": "Historical handoff as of July 2026, do not promote older live observations to present"
+    },
+    {
+      "id": "ag_ci",
+      "type": "file",
+      "repository": "Aegis-Omega/AEGIS-OMEGA",
+      "path": ".github/workflows/ci.yml",
+      "ref": "main",
+      "blob_sha": "b87b8a5e3a5d60b8d7c1fc166c064c56aa4ee417",
+      "url": "https://github.com/Aegis-Omega/AEGIS-OMEGA/blob/main/.github/workflows/ci.yml",
+      "observed": "2026-10-24",
+      "confidence": "file_blob_observed",
+      "tags": [
+        "execution",
+        "evolution"
+      ],
+      "decision": "Seven-scale gates; workflow code not evidence of a currently green run"
+    },
+    {
+      "id": "ag_optimus",
+      "type": "file",
+      "repository": "Aegis-Omega/AEGIS-OMEGA",
+      "path": "scripts/optimus_company_tick.py",
+      "ref": "6f1869054893459cf478cf58cb10a5cca955fbaa",
+      "blob_sha": "9c5a249221cb6e493bc66d05e57365eba334bb11",
+      "url": "https://github.com/Aegis-Omega/AEGIS-OMEGA/blob/6f1869054893459cf478cf58cb10a5cca955fbaa/scripts/optimus_company_tick.py",
+      "observed": "2026-10-24",
+      "confidence": "file_blob_observed",
+      "tags": [
+        "evolution",
+        "execution"
+      ],
+      "decision": "Use existing issue_evolution graph; selector is ADVISORY, execution_effect=NONE, authorization separate"
+    },
+    {
+      "id": "ag_skill_tree",
+      "type": "file",
+      "repository": "Aegis-Omega/AEGIS-OMEGA",
+      "path": "harness/skill_tree.json",
+      "ref": "main",
+      "blob_sha": "27cfea76e6beba19f5d1da335fa31445ffa035b4",
+      "url": "https://github.com/Aegis-Omega/AEGIS-OMEGA/blob/main/harness/skill_tree.json",
+      "observed": "2026-10-24",
+      "confidence": "file_blob_observed",
+      "tags": [
+        "evolution",
+        "execution"
+      ],
+      "decision": "Pre-existing skill catalog: schema 2.0.0, non-authoritative until observed; UNOBSERVED entries are not proven capabilities"
+    }
+  ]
+}

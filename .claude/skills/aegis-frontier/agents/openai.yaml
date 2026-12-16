@@ -1,0 +1,12 @@
+interface:
+  display_name: AEGIS Frontier
+  short_description: Source-bound execution, science and harness evaluation
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

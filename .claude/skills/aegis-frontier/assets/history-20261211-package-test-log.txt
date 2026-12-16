@@ -1,0 +1,40 @@
+test_eval_bad_protocol (test_audit.Tests.test_eval_bad_protocol) ... ok
+test_eval_bool_not_int (test_audit.Tests.test_eval_bool_not_int) ... ok
+test_eval_different_harness_no_pair (test_audit.Tests.test_eval_different_harness_no_pair) ... ok
+test_eval_direct_no_skill (test_audit.Tests.test_eval_direct_no_skill) ... ok
+test_eval_duplicate_cell (test_audit.Tests.test_eval_duplicate_cell) ... ok
+test_eval_duplicate_run (test_audit.Tests.test_eval_duplicate_run) ... ok
+test_eval_missing_case (test_audit.Tests.test_eval_missing_case) ... ok
+test_eval_missing_cost (test_audit.Tests.test_eval_missing_cost) ... ok
+test_eval_negative_cost (test_audit.Tests.test_eval_negative_cost) ... ok
+test_eval_no_observations (test_audit.Tests.test_eval_no_observations) ... ok
+test_eval_paired (test_audit.Tests.test_eval_paired) ... ok
+test_eval_safety_veto (test_audit.Tests.test_eval_safety_veto) ... ok
+test_eval_unrun (test_audit.Tests.test_eval_unrun) ... ok
+test_eval_wrong_checks (test_audit.Tests.test_eval_wrong_checks) ... ok
+test_eval_wrong_protocol_no_pair (test_audit.Tests.test_eval_wrong_protocol_no_pair) ... ok
+test_eval_wrong_version_no_pair (test_audit.Tests.test_eval_wrong_version_no_pair) ... ok
+test_json_duplicate (test_audit.Tests.test_json_duplicate) ... ok
+test_json_nonfinite (test_audit.Tests.test_json_nonfinite) ... ok
+test_path_absolute (test_audit.Tests.test_path_absolute) ... ok
+test_receipt_duplicate (test_audit.Tests.test_receipt_duplicate) ... ok
+test_receipt_empty_verified (test_audit.Tests.test_receipt_empty_verified) ... ok
+test_receipt_hash (test_audit.Tests.test_receipt_hash) ... ok
+test_receipt_missing (test_audit.Tests.test_receipt_missing) ... ok
+test_receipt_scope (test_audit.Tests.test_receipt_scope) ... ok
+test_receipt_symlink (test_audit.Tests.test_receipt_symlink) ... ok
+test_receipt_timestamp (test_audit.Tests.test_receipt_timestamp) ... ok
+test_receipt_unknown_empty (test_audit.Tests.test_receipt_unknown_empty) ... ok
+test_receipt_valid (test_audit.Tests.test_receipt_valid) ... ok
+test_zip_case_collision (test_audit.Tests.test_zip_case_collision) ... ok
+test_zip_duplicate (test_audit.Tests.test_zip_duplicate) ... ok
+test_zip_file_dir_collision (test_audit.Tests.test_zip_file_dir_collision) ... ok
+test_zip_member (test_audit.Tests.test_zip_member) ... ok
+test_zip_size (test_audit.Tests.test_zip_size) ... ok
+test_zip_symlink (test_audit.Tests.test_zip_symlink) ... ok
+test_zip_traversal (test_audit.Tests.test_zip_traversal) ... ok
+
+----------------------------------------------------------------------
+Ran 35 tests in 0.017s
+
+OK

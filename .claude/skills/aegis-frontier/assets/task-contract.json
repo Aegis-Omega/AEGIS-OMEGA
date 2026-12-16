@@ -1,0 +1,31 @@
+{
+  "schema": "aegis.task.v1",
+  "task_id": null,
+  "objective": null,
+  "scope": null,
+  "source_refs": [],
+  "actor_ref": null,
+  "workspace_ref": null,
+  "action_class": "D0",
+  "permitted_actions": [
+    "read"
+  ],
+  "denied_actions": [
+    "paid_api",
+    "remote_write",
+    "production_effect",
+    "credential_export",
+    "permission_change"
+  ],
+  "budget": {
+    "usd_max": "0",
+    "unknown_cost": "HOLD"
+  },
+  "acceptance_checks": [],
+  "stop_conditions": [
+    "missing_authority",
+    "unknown_cost",
+    "source_mismatch"
+  ],
+  "checkpoint_ref": null
+}
