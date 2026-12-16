@@ -244,13 +244,26 @@ def freshness(packet: Mapping[str, Any], live_sha: str, *, is_ancestor: Optional
     return "STALE_UNKNOWN"
 
 
+def _merge_positions(pos: list[dict]) -> dict:
+    live = [x for x in pos if x["status"] != "UNKNOWN"]
+    values = {json.dumps([x["kind"], x["value"]], sort_keys=True) for x in live}
+    if len(values) > 1:
+        return {"status": "CONFLICT", "value": None, "positions": pos}
+    top = max(pos, key=lambda x: STATUS_RANK[x["status"]])
+    return {"status": top["status"], "value": top["value"], "kind": top["kind"],
+            "confirmations": len({x["assistant"] for x in live}),
+            "heads": sorted({x["head"] for x in live})}
+
+
 def reconcile(packets: Sequence[Any]) -> dict:
     """Merge claims across packets. Only valid packets contribute.
 
     Per claim_key: if non-UNKNOWN positions disagree on `value` or on evidence
     `kind` the result is CONFLICT and every position is listed (one kind of
     evidence never counts as a confirmation of another). Otherwise the highest status wins and
-    `confirmations` counts distinct assistants that hold the same position."""
+    `confirmations` counts distinct assistants that hold the same position.
+    Positions about different head SHAs never confirm each other: when a key
+    spans several heads the result is SPLIT_BY_HEAD with one merge per head."""
     rejected: list[dict] = []
     positions: dict[str, list[dict]] = {}
     for i, p in enumerate(packets):
@@ -265,13 +278,11 @@ def reconcile(packets: Sequence[Any]) -> dict:
             })
     claims: dict[str, dict] = {}
     for key, pos in sorted(positions.items()):
-        live = [x for x in pos if x["status"] != "UNKNOWN"]
-        values = {json.dumps([x["kind"], x["value"]], sort_keys=True) for x in live}
-        if len(values) > 1:
-            claims[key] = {"status": "CONFLICT", "value": None, "positions": pos}
-            continue
-        top = max(pos, key=lambda x: STATUS_RANK[x["status"]])
-        same = {x["assistant"] for x in live}
-        claims[key] = {"status": top["status"], "value": top["value"], "kind": top["kind"],
-                       "confirmations": len(same), "heads": sorted({x["head"] for x in live})}
+        heads = sorted({x["head"] for x in pos})
+        if len(heads) > 1:
+            claims[key] = {"status": "SPLIT_BY_HEAD", "value": None,
+                           "by_head": {h: _merge_positions([x for x in pos if x["head"] == h])
+                                       for h in heads}}
+        else:
+            claims[key] = _merge_positions(pos)
     return {"schema": "AEGIS_DELTA_RECONCILIATION_V1", "claims": claims, "rejected": rejected}

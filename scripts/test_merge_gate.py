@@ -200,6 +200,10 @@ def test_deploy_build_inputs_need_the_operator():
         assert ev(files=[f])["outcome"] == "NEEDS_OPERATOR", f
 
 
+def test_authority_evaluator_needs_the_operator():
+    assert ev(files=["harness/sdk/sovereign_execution.py"])["outcome"] == "NEEDS_OPERATOR"
+
+
 def test_policy_is_read_from_the_base_commit(monkeypatch):
     import base64
     relaxed = dict(mg.load_policy(), operator_paths=[])

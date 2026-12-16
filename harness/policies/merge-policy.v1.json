@@ -32,6 +32,7 @@
     "harness/policies/*",
     "scripts/claude-authority-guard.py",
     "scripts/automaton3-authority.py",
+    "harness/sdk/sovereign_execution.py",
     "packages/shared/lib/access.ts",
     ".claude/*",
     "*/.claude/*",

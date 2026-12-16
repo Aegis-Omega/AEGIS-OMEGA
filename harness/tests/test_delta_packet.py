@@ -164,3 +164,13 @@ def test_reconcile_does_not_count_another_evidence_kind_as_confirmation():
 def test_non_list_evidence_is_rejected_not_raised():
     r = dp.verify_packet(_packet(claims=[_claim(evidence=1)]))
     assert not r.ok and "BAD_EVIDENCE:ci" in r.reasons
+
+
+def test_claims_about_different_heads_never_confirm_each_other():
+    a = _packet(assistant="claude")
+    b = _packet([_claim(status="OPEN", value="green")], assistant="codex", head=_head(OTHER))
+    out = dp.reconcile([a, b])["claims"]["ci"]
+    assert out["status"] == "SPLIT_BY_HEAD"
+    assert out["by_head"][HEAD]["status"] == "VERIFIED"
+    assert out["by_head"][HEAD]["confirmations"] == 1
+    assert out["by_head"][OTHER]["status"] == "OPEN"
