@@ -52,8 +52,8 @@ jobs:
         run: |
           set -uo pipefail
           scan() {  # exit 0: none found, 1: vulnerabilities found, anything else: the scan failed
-            "$RUNNER_TEMP/osv-scanner" scan source -r --format json "$1" > "$2"
-            rc=$?
+            rc=0
+            "$RUNNER_TEMP/osv-scanner" scan source -r --format json "$1" > "$2" || rc=$?
             if [ "$rc" -gt 1 ]; then echo "osv-scanner failed on $1 (exit $rc)"; exit "$rc"; fi
           }
           scan head "$RUNNER_TEMP/head.json"
