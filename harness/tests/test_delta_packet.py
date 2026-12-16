@@ -185,3 +185,27 @@ def test_same_sha_in_another_repo_is_another_head():
     assert out["status"] == "SPLIT_BY_HEAD"
     assert out["by_head"][REPO + "@" + HEAD]["status"] == "VERIFIED"
     assert out["by_head"]["someone/AEGIS-OMEGA@" + HEAD]["status"] == "OPEN"
+
+
+@pytest.mark.parametrize("field", ["resolved_at", "valid_until"])
+def test_time_without_explicit_zone_is_rejected(field):
+    """A zone-less time is read in the host's zone: two hosts could disagree on expiry."""
+    head = _head()
+    head[field] = "2026-11-25T00:00:00"
+    v = dp.verify_packet(_packet(head=head))
+    assert not v.ok and "BAD_HEAD_TIME" in v.reasons
+
+
+def test_expiry_does_not_depend_on_the_host_zone(monkeypatch):
+    import time
+    p = _packet()
+    seen = set()
+    for tz in ("UTC", "America/Los_Angeles", "Asia/Tokyo"):
+        monkeypatch.setenv("TZ", tz)
+        time.tzset()
+        seen.add(dp.freshness(p, HEAD, now="2026-11-25T04:00:00Z"))
+    monkeypatch.delenv("TZ")
+    time.tzset()
+    assert seen == {"EXPIRED"}
+    with pytest.raises(ValueError):
+        dp.freshness(p, HEAD, now="2026-11-25T04:00:00")

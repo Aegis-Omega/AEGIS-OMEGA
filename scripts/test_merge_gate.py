@@ -471,3 +471,50 @@ def test_every_deployed_worker_source_tree_needs_the_operator():
     assert "worker-src/index.ts" in shipped
     loose = sorted(f for f in shipped if ev(files=[f])["outcome"] != "NEEDS_OPERATOR")
     assert loose == []
+
+
+def _python_dependencies(root, rel, tracked):
+    """Repo files a module imports or loads by file name (importlib, runpy, subprocess paths)."""
+    import ast
+    import re
+    here = Path(rel).parent
+    found = set()
+
+    def add(candidate):
+        c = str(candidate).removeprefix("./")
+        if c in tracked and c != rel:
+            found.add(c)
+
+    def add_module(name):
+        p = name.replace(".", "/")
+        for c in (here / f"{p}.py", f"{p}.py", f"{p}/__init__.py"):
+            add(c)
+
+    for node in ast.walk(ast.parse((root / rel).read_text(errors="ignore"))):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and re.fullmatch(r"[\w./-]+\.py", node.value):
+            add(here / node.value)
+            add(node.value)
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                add_module(alias.name)
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            add_module(node.module)
+            for alias in node.names:
+                add_module(f"{node.module}.{alias.name}")
+    return found
+
+
+def test_whatever_gated_code_imports_or_loads_is_gated_too():
+    """Authority code that runs a module delegates its decision to that module's author."""
+    root = Path(__file__).resolve().parent.parent
+    tracked = set(subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split())
+
+    def gated(f):
+        return ev(files=[f])["outcome"] in ("NEEDS_OPERATOR", "DENY")
+
+    sources = [f for f in sorted(tracked) if f.endswith(".py") and "/tests/" not in "/" + f
+               and not Path(f).name.startswith("test") and gated(f)]
+    edges = {f: _python_dependencies(root, f, tracked) for f in sources}
+    assert "scripts/trusted-cognitive-admission.py" in edges["scripts/trusted-cognitive-admission-v2.py"]
+    loose = sorted({(dep, f) for f, ds in edges.items() for dep in ds if not gated(dep)})
+    assert loose == []

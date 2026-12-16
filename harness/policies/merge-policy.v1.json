@@ -63,6 +63,7 @@
     "scripts/test-cognitive-writer-merge-gate.py",
     "scripts/test-repository-cartographer.py",
     "scripts/test_integration_ledger.py",
+    "scripts/trusted-cognitive-admission.py",
     "scripts/trusted-cognitive-admission-v2.py",
     "scripts/validate-automaton2.py",
     "scripts/validate-automaton3.py",

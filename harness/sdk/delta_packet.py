@@ -81,7 +81,12 @@ def body_hash(packet: Mapping[str, Any]) -> str:
 
 
 def _parse_time(s: str) -> datetime:
-    return datetime.fromisoformat(s.replace("Z", "+00:00")).astimezone(timezone.utc)
+    """An instant, never a wall-clock reading: a time without an explicit zone would be read in the
+    host's local zone, so two hosts could disagree on whether the same packet has expired."""
+    t = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    if t.tzinfo is None or t.utcoffset() is None:
+        raise ValueError(f"time without an explicit zone: {s!r}")
+    return t.astimezone(timezone.utc)
 
 
 def build_packet(*, seq: int, prev_hash: str, sender: Mapping[str, Any],
