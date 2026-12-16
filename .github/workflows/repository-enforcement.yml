@@ -21,6 +21,9 @@ concurrency:
 jobs:
   enforcement:
     name: Main branch enforcement
+    needs: agent-env-candidate-regression
+    # Run the trusted checks even if isolated regressions fail.
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -75,6 +78,12 @@ jobs:
             --root candidate-data \
             | tee "$RUNNER_TEMP/repository-enforcement/overlap.txt"
 
+      - name: Require isolated regression success
+        if: always()
+        env:
+          CANDIDATE_RESULT: ${{ needs.agent-env-candidate-regression.result }}
+        run: test "$CANDIDATE_RESULT" = success
+
       - name: Upload enforcement evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -86,7 +95,6 @@ jobs:
 
   agent-env-candidate-regression:
     name: aegis / agent-env-candidate-regression
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -95,10 +103,15 @@ jobs:
       - name: Checkout candidate test source without stored credentials
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           submodules: false
           lfs: false
       - name: Run isolated agent environment regressions (#741)
+        if: github.event_name == 'pull_request'
         working-directory: scripts
         run: python3 -m unittest test_agent_env_setup.py -v
+      - name: Run isolated agent dispatch trust regressions
+        working-directory: scripts
+        run: python3 -m unittest test_agent_dispatch_trust.py -v

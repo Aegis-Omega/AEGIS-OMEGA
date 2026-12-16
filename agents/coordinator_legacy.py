@@ -27,6 +27,7 @@ Usage:
 from __future__ import annotations
 
 import asyncio
+import copy
 import hashlib
 import json
 import os
@@ -79,57 +80,6 @@ def _detect_backend() -> BackendType:
 
 
 ACTIVE_BACKEND = _detect_backend()
-
-# Capability → skill_id mapping: which harness skill backs each agent capability
-CAPABILITY_SKILL_MAP: dict[str, str] = {
-    "code_generation":       "rust_gate_module_development",
-    "code_review":           "typescript_event_ledger",
-    "pr_management":         "agent_handoff_protocol",
-    "ci_diagnosis":          "gate8_deployment_gate",
-    "architecture_decisions":"constitutional_law_enforcement",
-    "test_writing":          "gate8_deployment_gate",
-    "dependency_audit":      "audit_trail_management",
-    "partnership_outreach":  "probabilistic_competency_modeling",
-    "enterprise_sales":      "orchestration_routing",
-    "rfp_response":          "audit_trail_management",
-    "competitive_analysis":  "epistemic_tier_classification",
-    "technical_briefing":    "constitutional_law_enforcement",
-    "investor_communication":"martingale_gating",
-    "technical_content":     "skill_tree_construction",
-    "seo_optimization":      "orchestration_routing",
-    "positioning":           "epistemic_tier_classification",
-    "case_studies":          "audit_trail_management",
-    "documentation":         "typescript_event_ledger",
-    "social_media":          "probabilistic_competency_modeling",
-    "press_releases":        "constitutional_law_enforcement",
-    "eu_ai_act_analysis":    "replay_sovereignty",
-    "nist_framework_mapping":"constitutional_law_enforcement",
-    "contract_review":       "audit_trail_management",
-    "privacy_assessment":    "frozen_file_protection",
-    "regulatory_gap_analysis":"eccf_security_alignment",
-    "fisma_alignment":       "replay_sovereignty",
-    "revenue_analysis":      "martingale_gating",
-    "cost_optimization":     "gate8_deployment_gate",
-    "unit_economics":        "probabilistic_competency_modeling",
-    "pricing_strategy":      "orchestration_routing",
-    "vendor_negotiation":    "agent_handoff_protocol",
-    "budget_forecasting":    "martingale_gating",
-    "api_cost_tracking":     "telemetry_streaming",
-    # Mythos-level cognitive substrate capabilities
-    "deep_research":         "corpus_ingestion_pipeline",
-    "multi_source_synthesis":"epistemic_tier_classification",
-    "corpus_ingestion":      "corpus_ingestion_pipeline",
-    "tier_arbitration":      "epistemic_tier_classification",
-    "annotation_pipeline":   "corpus_ingestion_pipeline",
-    "batch_processing":      "gate8_deployment_gate",
-    "fibonacci_cadence":     "orchestration_routing",
-    "parallel_arbitration":  "epistemic_tier_classification",
-    "chronology":            "audit_trail_management",
-    "retrospective_analysis":"constitutional_law_enforcement",
-    "lineage_narration":     "replay_sovereignty",
-    "metacognitive_observation":"constitutional_law_enforcement",
-}
-
 
 # ── Agent roles — all 34 departments ─────────────────────────────────────────
 
@@ -185,6 +135,72 @@ class AgentRole(str, Enum):
     CORPUS_INGESTOR      = "corpus_ingestor"
     BATCH_PROCESSOR      = "batch_processor"
     CHRONOLOGIST         = "chronologist"
+
+
+class _AgentConfigLoader(yaml.SafeLoader):
+    pass
+
+
+def _unique_config_mapping(loader, node, deep=False):
+    mapping = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if not isinstance(key, str) or key in mapping:
+            raise ValueError("Invalid or duplicate agents.yaml mapping key")
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+_AgentConfigLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _unique_config_mapping,
+)
+
+
+def _parse_agent_config(payload: bytes) -> dict:
+    raw = yaml.load(payload.decode("utf-8"), Loader=_AgentConfigLoader)
+    if not isinstance(raw, dict) or not isinstance(raw.get("departments"), dict):
+        raise ValueError("agents.yaml requires a departments mapping")
+    if "agents" in raw:
+        raise ValueError("agents.yaml must not declare a second agent inventory")
+    raw["agents"] = raw["departments"]  # Compatibility with existing consumers.
+    return raw
+
+
+def _routing_from_config(config: dict) -> tuple[dict[str, str], dict[str, list[AgentRole]]]:
+    departments = config["agents"]
+    if set(departments) != {role.value for role in AgentRole}:
+        raise ValueError("agents.yaml departments differ from the supported role interface")
+    if any(not isinstance(dept, dict) for dept in departments.values()):
+        raise ValueError("Invalid department definition")
+    skills = config.get("capability_skill_map")
+    routes = config.get("event_routing")
+    if not isinstance(skills, dict) or not skills or any(
+        not isinstance(value, str) or not value for value in skills.values()
+    ):
+        raise ValueError("Invalid capability_skill_map")
+    if not isinstance(routes, dict) or not routes:
+        raise ValueError("Invalid event_routing")
+    result = {}
+    for event, roles in routes.items():
+        if not isinstance(roles, list) or not roles or any(
+            not isinstance(role, str) or role not in departments for role in roles
+        ) or len(set(roles)) != len(roles):
+            raise ValueError(f"Invalid route for {event}")
+        result[event] = [AgentRole(role) for role in roles]
+    return dict(skills), result
+
+
+_AGENT_CONFIG_PATH = Path(_ROOT) / "agents.yaml"
+_AGENT_CONFIG_BYTES = _AGENT_CONFIG_PATH.read_bytes()
+_AGENT_CONFIG = _parse_agent_config(_AGENT_CONFIG_BYTES)
+CAPABILITY_SKILL_MAP, EVENT_ROUTING = _routing_from_config(_AGENT_CONFIG)
+
+
+def _load_agent_defs() -> dict:
+    # Do not mix a running process's routing table with a newer on-disk config.
+    if _AGENT_CONFIG_PATH.read_bytes() != _AGENT_CONFIG_BYTES:
+        raise RuntimeError("agents.yaml changed; restart with the new configuration")
+    return copy.deepcopy(_AGENT_CONFIG)
 
 
 # ── EventEnvelope (Law of Silence) ───────────────────────────────────────────
@@ -402,14 +418,6 @@ class AgentMemory:
 
 # ── Agent definition loader ───────────────────────────────────────────────────
 
-def _load_agent_defs() -> dict:
-    path = os.path.join(_ROOT, "agents.yaml")
-    with open(path) as f:
-        raw = yaml.safe_load(f)
-    # Support both v1 (agents: {}) and v2 (departments: {}) schema
-    if "departments" in raw:
-        raw["agents"] = raw["departments"]
-    return raw
 
 
 # ── Managed Agents client (Anthropic beta) ────────────────────────────────────
@@ -761,71 +769,6 @@ def _record_evolution(role: str, capabilities: list[str], succeeded: bool) -> No
 
 # ── Event dispatcher — routes external events to agents ──────────────────────
 
-EVENT_ROUTING: dict[str, list[AgentRole]] = {
-    # Engineering events
-    "github_pr_opened":          [AgentRole.ENGINEERING],
-    "github_pr_comment":         [AgentRole.ENGINEERING],
-    "github_issue_opened":       [AgentRole.ENGINEERING],
-    "github_ci_failure":         [AgentRole.ENGINEERING],
-    "github_ci_success":         [AgentRole.ENGINEERING],
-    "dependency_vulnerability":  [AgentRole.CYBERSECURITY, AgentRole.ENGINEERING],
-    "architecture_review":       [AgentRole.ENGINEERING, AgentRole.AI_RESEARCH],
-    "gate_failure":              [AgentRole.ENGINEERING, AgentRole.AI_SAFETY],
-    "infra_scaling":             [AgentRole.PLATFORM_ENGINEERING, AgentRole.HARDWARE_ENGINEERING],
-    "deployment_event":          [AgentRole.PLATFORM_ENGINEERING],
-    # Security events
-    "security_incident":         [AgentRole.CYBERSECURITY, AgentRole.AI_SAFETY, AgentRole.COMPLIANCE],
-    "constitutional_breach":     [AgentRole.CYBERSECURITY, AgentRole.AI_SAFETY, AgentRole.COMPLIANCE],
-    "t0_abort":                  [AgentRole.CYBERSECURITY, AgentRole.ENGINEERING, AgentRole.AI_SAFETY],
-    "pen_test_finding":          [AgentRole.CYBERSECURITY],
-    # Research events
-    "capability_evaluation":     [AgentRole.AI_RESEARCH, AgentRole.AI_SAFETY],
-    "alignment_finding":         [AgentRole.AI_SAFETY, AgentRole.AI_ETHICS, AgentRole.COMPLIANCE],
-    "tier_promotion_request":    [AgentRole.AI_RESEARCH, AgentRole.AI_SAFETY],
-    "research_publication":      [AgentRole.AI_RESEARCH, AgentRole.COMMUNICATIONS],
-    # Trust & Safety events
-    "content_policy_violation":  [AgentRole.TRUST_SAFETY, AgentRole.COMPLIANCE],
-    "classifier_alert":          [AgentRole.TRUST_SAFETY, AgentRole.CYBERSECURITY],
-    "bias_report":               [AgentRole.AI_ETHICS, AgentRole.TRUST_SAFETY],
-    # Commercial events
-    "partnership_inquiry":       [AgentRole.BIZ_DEV, AgentRole.PARTNERSHIPS],
-    "enterprise_lead":           [AgentRole.SALES, AgentRole.BIZ_DEV, AgentRole.MARKETING],
-    "anthropic_partnership":     [AgentRole.BIZ_DEV, AgentRole.COMPLIANCE, AgentRole.ENGINEERING],
-    "vertex_model_garden":       [AgentRole.BIZ_DEV, AgentRole.PLATFORM_ENGINEERING, AgentRole.DEVEX],
-    "press_inquiry":             [AgentRole.COMMUNICATIONS, AgentRole.POLICY_AFFAIRS],
-    "rfp_received":              [AgentRole.SOLUTIONS_ENGINEERING, AgentRole.COMPLIANCE, AgentRole.BIZ_DEV],
-    "deal_closed":               [AgentRole.CUSTOMER_SUCCESS, AgentRole.FINANCE, AgentRole.SALES],
-    "customer_churn_risk":       [AgentRole.CUSTOMER_SUCCESS, AgentRole.SALES],
-    "support_ticket":            [AgentRole.SUPPORT, AgentRole.ENGINEERING],
-    "content_request":           [AgentRole.MARKETING, AgentRole.DEVREL],
-    "community_event":           [AgentRole.DEVREL, AgentRole.MARKETING],
-    # Compliance events
-    "compliance_request":        [AgentRole.COMPLIANCE, AgentRole.POLICY_AFFAIRS],
-    "contract_review":           [AgentRole.COMPLIANCE],
-    "eu_ai_act_audit":           [AgentRole.COMPLIANCE, AgentRole.AI_ETHICS, AgentRole.POLICY_AFFAIRS],
-    "regulatory_change":         [AgentRole.COMPLIANCE, AgentRole.POLICY_AFFAIRS, AgentRole.COMMUNICATIONS],
-    # Finance events
-    "cost_alert":                [AgentRole.FINANCE, AgentRole.PLATFORM_ENGINEERING],
-    "revenue_milestone":         [AgentRole.FINANCE, AgentRole.BIZ_DEV, AgentRole.STRATEGY],
-    "budget_review":             [AgentRole.FINANCE],
-    "acquisition_inquiry":       [AgentRole.CORPORATE_DEVELOPMENT, AgentRole.STRATEGY, AgentRole.BIZ_DEV],
-    # People events
-    "talent_need":               [AgentRole.TALENT_ACQUISITION, AgentRole.PEOPLE_OPS],
-    "culture_signal":            [AgentRole.PEOPLE_OPS],
-    # Strategy events
-    "competitive_intelligence":  [AgentRole.STRATEGY, AgentRole.BIZ_DEV, AgentRole.MARKETING],
-    "market_opportunity":        [AgentRole.STRATEGY, AgentRole.PRODUCT_MANAGEMENT, AgentRole.BIZ_DEV],
-    # Education events
-    "training_request":          [AgentRole.EDUCATION, AgentRole.DEVREL],
-    "certification_inquiry":     [AgentRole.EDUCATION, AgentRole.CUSTOMER_SUCCESS],
-    # Mythos cognitive-substrate events — the four-stage knowledge pipeline
-    "research_request":          [AgentRole.DEEP_RESEARCHER],
-    "corpus_document":           [AgentRole.CORPUS_INGESTOR],
-    "corpus_batch":              [AgentRole.BATCH_PROCESSOR, AgentRole.CORPUS_INGESTOR],
-    "retrospective_request":     [AgentRole.CHRONOLOGIST],
-    "knowledge_pipeline":        [AgentRole.DEEP_RESEARCHER, AgentRole.CORPUS_INGESTOR,
-                                  AgentRole.BATCH_PROCESSOR, AgentRole.CHRONOLOGIST],
-}
 
 
 async def dispatch_event(event_type: str, payload: dict) -> list[AgentResult]:

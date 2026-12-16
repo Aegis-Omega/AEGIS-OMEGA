@@ -30,50 +30,107 @@ backends:
     proxy_url: "${PROXY_URL:-http://localhost:8080}"
     redis_url: "${REDIS_URL:-redis://localhost:6379}"
 
-# Capability → Skill ID mapping (for Phase 2 evidence routing)
+# Active capability routing; Automaton-3 remains the authority evaluator.
 capability_skill_map:
   code_generation: rust_gate_module_development
   code_review: typescript_event_ledger
   pr_management: agent_handoff_protocol
-  architecture_decisions: holonic_scale_architecture
-  vulnerability_research: glasswing_security_scanner
-  red_team_eval: constitutional_audit_chain
-  alignment_evaluation: ccil_psi_validation
-  responsible_scaling: martingale_boundedness
-  inference_optimization: inference_router_multi_backend
-  model_deployment: constitutional_proxy_deployment
+  ci_diagnosis: gate8_deployment_gate
+  architecture_decisions: constitutional_law_enforcement
+  test_writing: gate8_deployment_gate
+  dependency_audit: audit_trail_management
+  partnership_outreach: probabilistic_competency_modeling
+  enterprise_sales: orchestration_routing
+  rfp_response: audit_trail_management
+  competitive_analysis: epistemic_tier_classification
+  technical_briefing: constitutional_law_enforcement
+  investor_communication: martingale_gating
+  technical_content: skill_tree_construction
+  seo_optimization: orchestration_routing
+  positioning: epistemic_tier_classification
+  case_studies: audit_trail_management
+  documentation: typescript_event_ledger
+  social_media: probabilistic_competency_modeling
+  press_releases: constitutional_law_enforcement
+  eu_ai_act_analysis: replay_sovereignty
+  nist_framework_mapping: constitutional_law_enforcement
+  contract_review: audit_trail_management
+  privacy_assessment: frozen_file_protection
+  regulatory_gap_analysis: eccf_security_alignment
+  fisma_alignment: replay_sovereignty
+  revenue_analysis: martingale_gating
+  cost_optimization: gate8_deployment_gate
+  unit_economics: probabilistic_competency_modeling
+  pricing_strategy: orchestration_routing
+  vendor_negotiation: agent_handoff_protocol
+  budget_forecasting: martingale_gating
+  api_cost_tracking: telemetry_streaming
+  deep_research: corpus_ingestion_pipeline
+  multi_source_synthesis: epistemic_tier_classification
+  corpus_ingestion: corpus_ingestion_pipeline
+  tier_arbitration: epistemic_tier_classification
   annotation_pipeline: corpus_ingestion_pipeline
-  data_governance: replay_sovereignty
-  product_roadmap: skill_harness_sdk
-  ux_research: hub_consciousness_substrate
-  sdk_tooling: agent_mesh_triad
-  infrastructure_mlops: python_bridge_operations
-  gpu_compute: amd_rx570_matrix
-  supply_chain: hardware_procurement
-  pen_testing: glasswing_security_scanner
-  incident_response: constitutional_audit_chain
-  content_policy: ccil_psi_validation
-  bias_audit: tier_classification_system
-  contract_review: eu_ai_act_compliance
-  regulatory_gap: nist_800_53_mapping
-  government_relations: policy_framework
-  media_relations: enterprise_positioning
-  demand_generation: hub_landing_page
-  enterprise_sales: enterprise_skill
-  technical_demos: runtime_demonstration
-  customer_onboarding: skill_harness_sdk
-  technical_support: systematic_debugging
-  community_building: developer_relations
-  platform_partnerships: vertex_model_garden
-  financial_modeling: unit_economics
-  corporate_development: strategic_roadmap
-  competitive_analysis: strategy_intelligence
-  talent_pipeline: people_operations
-  culture_programs: hr_operations
-  facilities_management: workplace_ops
-  training_programs: education_enablement
-  internal_ai_tools: inference_router_multi_backend
-  it_management: infrastructure_ops
+  batch_processing: gate8_deployment_gate
+  fibonacci_cadence: orchestration_routing
+  parallel_arbitration: epistemic_tier_classification
+  chronology: audit_trail_management
+  retrospective_analysis: constitutional_law_enforcement
+  lineage_narration: replay_sovereignty
+  metacognitive_observation: constitutional_law_enforcement
+
+# Event routing preserves the previously executed coordinator route order.
+event_routing:
+  github_pr_opened: [engineering]
+  github_pr_comment: [engineering]
+  github_issue_opened: [engineering]
+  github_ci_failure: [engineering]
+  github_ci_success: [engineering]
+  dependency_vulnerability: [cybersecurity, engineering]
+  architecture_review: [engineering, ai_research]
+  gate_failure: [engineering, ai_safety]
+  infra_scaling: [platform_engineering, hardware_engineering]
+  deployment_event: [platform_engineering]
+  security_incident: [cybersecurity, ai_safety, compliance]
+  constitutional_breach: [cybersecurity, ai_safety, compliance]
+  t0_abort: [cybersecurity, engineering, ai_safety]
+  pen_test_finding: [cybersecurity]
+  capability_evaluation: [ai_research, ai_safety]
+  alignment_finding: [ai_safety, ai_ethics, compliance]
+  tier_promotion_request: [ai_research, ai_safety]
+  research_publication: [ai_research, communications]
+  content_policy_violation: [trust_safety, compliance]
+  classifier_alert: [trust_safety, cybersecurity]
+  bias_report: [ai_ethics, trust_safety]
+  partnership_inquiry: [biz_dev, partnerships]
+  enterprise_lead: [sales, biz_dev, marketing]
+  anthropic_partnership: [biz_dev, compliance, engineering]
+  vertex_model_garden: [biz_dev, platform_engineering, devex]
+  press_inquiry: [communications, policy_affairs]
+  rfp_received: [solutions_engineering, compliance, biz_dev]
+  deal_closed: [customer_success, finance, sales]
+  customer_churn_risk: [customer_success, sales]
+  support_ticket: [support, engineering]
+  content_request: [marketing, devrel]
+  community_event: [devrel, marketing]
+  compliance_request: [compliance, policy_affairs]
+  contract_review: [compliance]
+  eu_ai_act_audit: [compliance, ai_ethics, policy_affairs]
+  regulatory_change: [compliance, policy_affairs, communications]
+  cost_alert: [finance, platform_engineering]
+  revenue_milestone: [finance, biz_dev, strategy]
+  budget_review: [finance]
+  acquisition_inquiry: [corporate_development, strategy, biz_dev]
+  talent_need: [talent_acquisition, people_ops]
+  culture_signal: [people_ops]
+  competitive_intelligence: [strategy, biz_dev, marketing]
+  market_opportunity: [strategy, product_management, biz_dev]
+  training_request: [education, devrel]
+  certification_inquiry: [education, customer_success]
+  research_request: [deep_researcher]
+  corpus_document: [corpus_ingestor]
+  corpus_batch: [batch_processor, corpus_ingestor]
+  retrospective_request: [chronologist]
+  knowledge_pipeline: [deep_researcher, corpus_ingestor, batch_processor, chronologist]
 
 departments:
 
