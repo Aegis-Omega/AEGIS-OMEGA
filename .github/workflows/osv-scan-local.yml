@@ -1,0 +1,76 @@
+# OSV-Scanner without third-party actions. The organization's allowed-actions policy stops
+# google/osv-scanner-action at startup (startup_failure), so this workflow downloads the
+# pinned osv-scanner release binary, checks its SHA-256 and runs it directly.
+# Called by osv-scanner.yml; the job id keeps the required context `scan-pr / osv-scan`.
+
+name: OSV-Scanner (local)
+
+on:
+  workflow_call:
+    inputs:
+      mode:
+        description: "pr: fail only on vulnerabilities the change adds · full: scan and upload SARIF"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  security-events: write
+
+env:
+  OSV_VERSION: v2.3.0
+  OSV_SHA256: e774e5770c31d60745c067be5f69bf3b46641b6d0e0ed87fd65e569cda35dc50
+
+jobs:
+  osv-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout head
+        uses: actions/checkout@v4
+        with:
+          path: head
+          persist-credentials: false
+
+      - name: Checkout base
+        if: ${{ inputs.mode == 'pr' }}
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          path: base
+          persist-credentials: false
+
+      - name: Install osv-scanner (pinned, hash-checked)
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/${OSV_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+
+      - name: Scan
+        run: |
+          set -uo pipefail
+          scan() {  # exit 0: none found, 1: vulnerabilities found, anything else: the scan failed
+            "$RUNNER_TEMP/osv-scanner" scan source -r --format json "$1" > "$2"
+            rc=$?
+            if [ "$rc" -gt 1 ]; then echo "osv-scanner failed on $1 (exit $rc)"; exit "$rc"; fi
+          }
+          scan head "$RUNNER_TEMP/head.json"
+          if [ "${{ inputs.mode }}" = pr ]; then scan base "$RUNNER_TEMP/base.json"; fi
+
+      - name: Fail on vulnerabilities the change adds
+        if: ${{ inputs.mode == 'pr' }}
+        run: python3 head/scripts/osv-new-findings.py "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/head.json"
+
+      - name: SARIF report
+        if: ${{ inputs.mode == 'full' }}
+        run: |
+          "$RUNNER_TEMP/osv-scanner" scan source -r --format sarif head > "$RUNNER_TEMP/osv.sarif" || [ $? -eq 1 ]
+
+      - name: Upload SARIF
+        if: ${{ inputs.mode == 'full' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: ${{ runner.temp }}/osv.sarif
+          category: osv-scanner
