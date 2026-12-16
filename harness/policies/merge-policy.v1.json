@@ -16,7 +16,7 @@
   "operator_paths": [
     ".github/workflows/*",
     "supabase/migrations/*",
-    "supabase/functions/verify-paypal/*",
+    "supabase/functions/*",
     "terraform/*",
     "wrangler.jsonc",
     "vercel.json",

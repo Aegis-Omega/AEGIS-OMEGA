@@ -52,13 +52,17 @@ def test_unknowns_fail_closed():
 
 def test_never_merge_lane_and_frozen_paths():
     assert ev(repo="Aegis-Omega/formal-conjectures", number=92)["outcome"] == "DENY"
+    # GitHub repo names are case-insensitive: another spelling must not bypass the lane.
+    assert ev(repo="aegis-omega/FORMAL-conjectures", number=92)["outcome"] == "DENY"
     r = ev(files=["sovereign-omega-v2/python/gate.py"])
     assert r["outcome"] == "DENY" and r["reasons"][0].startswith("FROZEN_PATH")
 
 
 def test_authority_surfaces_need_the_operator_not_a_keyword():
     for path in (".github/workflows/ci.yml", "supabase/migrations/001.sql", "AGENTS.md",
-                 "harness/policies/merge-policy.v1.json", "packages/shared/lib/access.ts"):
+                 "harness/policies/merge-policy.v1.json", "packages/shared/lib/access.ts",
+                 "supabase/functions/verify-stripe/index.ts", "supabase/functions/github-sponsors/index.ts",
+                 "supabase/functions/_shared/jwt.ts", "supabase/functions/verify-paypal/index.ts"):
         r = ev(files=["docs/a.md", path])
         assert r["outcome"] == "NEEDS_OPERATOR", path
 
@@ -103,7 +107,7 @@ def test_snapshot_reads_every_page_of_check_runs(monkeypatch):
             ok = {"name": "x", "head_sha": H, "conclusion": "success"}
             return [{"total_count": 31, "check_runs": [ok] * 30}, {"total_count": 31, "check_runs": [run]}]
         if url.endswith("/pulls/7"):
-            return {"base": {"ref": "main"}, "draft": False, "head": {"sha": H}, "mergeable": True}
+            return {"base": {"ref": "main", "repo": {"full_name": "Aegis-Omega/AEGIS-OMEGA"}}, "draft": False, "head": {"sha": H}, "mergeable": True}
         raise RuntimeError("no threads in this test")
 
     monkeypatch.setattr(mg, "_gh", fake)
@@ -123,7 +127,7 @@ def _fake_gh(files, threads_pages):
         if "/check-runs" in url:
             return [{"total_count": 0, "check_runs": []}]
         if url.endswith("/pulls/7"):
-            return {"base": {"ref": "main"}, "draft": False, "head": {"sha": H}, "mergeable": True}
+            return {"base": {"ref": "main", "repo": {"full_name": "Aegis-Omega/AEGIS-OMEGA"}}, "draft": False, "head": {"sha": H}, "mergeable": True}
         raise RuntimeError(url)
     return fake
 
@@ -143,3 +147,9 @@ def test_rename_away_from_frozen_path_is_still_gated(monkeypatch):
     snap = mg.snapshot_from_gh("Aegis-Omega/AEGIS-OMEGA", 7)
     assert "sovereign-omega-v2/python/gate.py" in snap["files"]
     assert "FROZEN_PATH:sovereign-omega-v2/python/gate.py" in mg.evaluate(snap)["reasons"]
+
+
+def test_snapshot_uses_the_canonical_repo_name(monkeypatch):
+    done = {None: {"nodes": [], "pageInfo": {"hasNextPage": False, "endCursor": None}}}
+    monkeypatch.setattr(mg, "_gh", _fake_gh([{"filename": "docs/a.md"}], done))
+    assert mg.snapshot_from_gh("aegis-omega/aegis-omega", 7)["repo"] == "Aegis-Omega/AEGIS-OMEGA"

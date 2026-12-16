@@ -61,8 +61,10 @@ def evaluate(pr: Mapping[str, Any], policy: Optional[Mapping[str, Any]] = None) 
     if pr.get("live_head_sha") != head:
         deny.append("HEAD_MOVED_SINCE_SNAPSHOT")
 
+    repo = pr.get("repo")
+    repo = repo.lower() if isinstance(repo, str) else None  # GitHub repo names are case-insensitive
     for rule in policy["never_merge"]:
-        if pr.get("repo") == rule["repo"] and pr.get("number") == rule["number"]:
+        if repo == rule["repo"].lower() and pr.get("number") == rule["number"]:
             deny.append("NEVER_MERGE_LANE:" + rule["reason"])
     if pr.get("draft") is not False:
         deny.append("DRAFT_OR_UNKNOWN")
@@ -157,7 +159,7 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
             threads = sum(1 for n in nodes if not (n.get("resolved") or n.get("isResolved")))
         except Exception:  # noqa: BLE001
             pass
-    return {"repo": repo, "number": number, "base": pr["base"]["ref"], "draft": pr["draft"],
+    return {"repo": pr["base"]["repo"]["full_name"], "number": number, "base": pr["base"]["ref"], "draft": pr["draft"],
             "head_sha": head, "live_head_sha": live, "mergeable": pr.get("mergeable"),
             "unresolved_threads": threads, "files": files,
             "checks": [{"name": r["name"], "head_sha": r["head_sha"], "conclusion": r["conclusion"]} for r in runs]}
