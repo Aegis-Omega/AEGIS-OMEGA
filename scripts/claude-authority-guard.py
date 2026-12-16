@@ -34,14 +34,18 @@ MAIN_REFS = {
 # Matches ordinary shell forms such as `git push`, chained `&& git push`, and
 # `git -C <path> push`. False negatives are more dangerous than false positives
 # here, so every recognizable git-push invocation must pass _push_decision.
+# Global options before the subcommand. The two alternatives are disjoint (a value-taking
+# option can only match the first), so every token has one parse: no exponential backtracking.
+_GIT_OPTS = (r"(?:\s+(?:-[Cc]|--git-dir|--work-tree|--namespace)\s+\S+"
+             r"|\s+-(?!(?:[Cc]|-git-dir|-work-tree|-namespace)(?:\s|$))\S+)*")
 GIT_PUSH_RE = re.compile(
-    r"(?<![A-Za-z0-9_.-])git(?:\s+(?:-C|--git-dir|--work-tree|--namespace)\s+\S+|\s+-c\s+\S+|\s+--?[^\s]+)*\s+push(?:\s|$)",
+    r"(?<![A-Za-z0-9_.-])git" + _GIT_OPTS + r"\s+push(?:\s|$)",
     re.IGNORECASE,
 )
 
 
 PUSH_TAIL_RE = re.compile(
-    r"(?<![A-Za-z0-9_.-])git(?:\s+(?:-C|--git-dir|--work-tree|--namespace)\s+\S+|\s+-c\s+\S+|\s+--?[^\s]+)*\s+push\b(?P<tail>[^;&|\n]*)",
+    r"(?<![A-Za-z0-9_.-])git" + _GIT_OPTS + r"\s+push\b(?P<tail>[^;&|\n]*)",
     re.IGNORECASE,
 )
 SAFE_PUSH_FLAGS = {"-u", "--set-upstream", "-q", "--quiet", "-v", "--verbose", "--no-verify"}
