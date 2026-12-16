@@ -155,7 +155,7 @@ def make_handler(token: Optional[str], card_url: str):
                 payload = json.loads(self.rfile.read(length))
             except (ValueError, UnicodeDecodeError):
                 return self._send(400, _error(None, PARSE_ERROR, "parse error"))
-            self._send(200, handle_rpc(payload))
+            return self._send(200, handle_rpc(payload))
 
         def log_message(self, *_a: Any) -> None:  # keep stdout clean
             pass

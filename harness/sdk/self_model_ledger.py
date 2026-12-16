@@ -22,7 +22,7 @@ every language. Dependency-free; reuses the delta-packet canonical form.
 from __future__ import annotations
 
 import json
-from typing import Any, Iterable, Sequence
+from typing import Any, Sequence
 
 from harness.sdk.delta_packet import GENESIS, STATUS_RANK, canon, sha256_hex
 

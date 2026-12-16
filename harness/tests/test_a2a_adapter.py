@@ -8,7 +8,6 @@ import urllib.request
 import pytest
 
 from harness.sdk import a2a_adapter as a2a
-from harness.sdk import delta_packet as dp
 from harness.tests.test_delta_packet import _packet
 
 

@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from harness.sdk import a2a_adapter, delta_packet as dp  # noqa: E402
+from harness.sdk import a2a_adapter  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
