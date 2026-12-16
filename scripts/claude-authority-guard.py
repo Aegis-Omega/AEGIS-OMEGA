@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """Fail-closed PreToolUse guard for Claude repository mutation authority.
 
-The model may inspect, edit, commit, and mutate explicit non-main branches, but it
+The model may inspect, edit, commit, and push explicit non-main branches, but it
 must not be able to turn an ordinary tool call into a direct write to canonical
 ``main``. Canonical cognitive anchors are additionally protected by settings-level
 Write/Edit denies; this guard covers shell pushes and GitHub content-write MCPs.
+
+A shell ``git push`` is allowed only in the form ``git push [-u] <remote> <ref>[:<ref>]``
+where every destination is an explicit branch other than main. Anything the guard cannot
+read that precisely (no refspec, ``HEAD``, force, ``--all``, ``--mirror``, ``--tags``,
+``--delete``, several pushes in one command) is denied.
 """
 from __future__ import annotations
 
@@ -28,12 +33,49 @@ MAIN_REFS = {
 
 # Matches ordinary shell forms such as `git push`, chained `&& git push`, and
 # `git -C <path> push`. False negatives are more dangerous than false positives
-# here, so the guard deliberately treats any recognizable git-push invocation as
-# privileged and requires the MCP branch-bound path instead.
+# here, so every recognizable git-push invocation must pass _push_decision.
 GIT_PUSH_RE = re.compile(
     r"(?<![A-Za-z0-9_.-])git(?:\s+(?:-C|--git-dir|--work-tree|--namespace)\s+\S+|\s+-c\s+\S+|\s+--?[^\s]+)*\s+push(?:\s|$)",
     re.IGNORECASE,
 )
+
+
+PUSH_TAIL_RE = re.compile(
+    r"(?<![A-Za-z0-9_.-])git(?:\s+(?:-C|--git-dir|--work-tree|--namespace)\s+\S+|\s+-c\s+\S+|\s+--?[^\s]+)*\s+push\b(?P<tail>[^;&|\n]*)",
+    re.IGNORECASE,
+)
+SAFE_PUSH_FLAGS = {"-u", "--set-upstream", "-q", "--quiet", "-v", "--verbose", "--no-verify"}
+SAFE_REF = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
+
+
+def _is_main(ref: str) -> bool:
+    return ref.strip().casefold() in MAIN_REFS
+
+
+def _push_decision(command: str) -> tuple[str, str]:
+    pushes = list(PUSH_TAIL_RE.finditer(command))
+    if len(pushes) != len(GIT_PUSH_RE.findall(command)) or len(pushes) != 1:
+        return "deny", "one plain `git push <remote> <branch>` per command"
+    words = pushes[0].group("tail").split()
+    flags = [w for w in words if w.startswith("-")]
+    args = [w for w in words if not w.startswith("-")]
+    bad = [f for f in flags if f not in SAFE_PUSH_FLAGS]
+    if bad:
+        return "deny", f"push flag not allowed: {bad[0]}"
+    if len(args) < 2:
+        return "deny", "push needs an explicit remote and branch"
+    for spec in args[1:]:
+        if spec.startswith("+"):
+            return "deny", "force refspec (+) is not allowed"
+        src, _, dst = spec.partition(":")
+        dst = dst or src
+        if dst.startswith("refs/heads/"):
+            dst = dst[len("refs/heads/"):]
+        if not SAFE_REF.match(dst) or dst.upper() == "HEAD" or (src and not SAFE_REF.match(src)):
+            return "deny", f"destination must be an explicit branch name: {spec}"
+        if _is_main(dst) or dst.casefold() == "main":
+            return "deny", "push to canonical main is forbidden"
+    return "allow", "explicit non-main branch push"
 
 
 def _decision(value: str, reason: str) -> dict[str, Any]:
@@ -86,10 +128,8 @@ def evaluate(payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(command, str):
             return _decision("deny", "AEGIS authority guard: malformed Bash command")
         if GIT_PUSH_RE.search(command):
-            return _decision(
-                "deny",
-                "AEGIS authority guard: shell git push is forbidden; use a GitHub content writer with an explicit non-main branch",
-            )
+            value, reason = _push_decision(command)
+            return _decision(value, f"AEGIS authority guard: {reason}")
         return _decision("allow", "AEGIS authority guard: non-push Bash command")
 
     if tool_name in GITHUB_CONTENT_WRITERS:
