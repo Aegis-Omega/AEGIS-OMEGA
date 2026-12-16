@@ -187,6 +187,12 @@ def test_cloud_build_configs_need_the_operator():
         assert ev(files=[f])["outcome"] == "NEEDS_OPERATOR"
 
 
+def test_nested_claude_configs_need_the_operator():
+    for f in ("sovereign-omega-v2/.claude/settings.json",
+              "sovereign-omega-v2/.claude/hooks/block-frozen-writes.sh"):
+        assert ev(files=[f])["outcome"] == "NEEDS_OPERATOR"
+
+
 def test_policy_is_read_from_the_base_commit(monkeypatch):
     import base64
     relaxed = dict(mg.load_policy(), operator_paths=[])
