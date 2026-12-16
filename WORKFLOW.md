@@ -68,7 +68,8 @@ A claim like "it's wired" must be backed by the thing actually working end-to-en
 
 ## STEP 5 — SHIP (HARMONIZE)
 
-`commit → push → PR to **main**`, then `python3 scripts/merge_gate.py --pr OWNER/REPO#N`.
+`commit → push → PR to **main**`, then run the gate loaded from `main`, never from the PR checkout:
+`git fetch -q origin main && git show origin/main:scripts/merge_gate.py > "${TMPDIR:-/tmp}/merge_gate.py" && python3 -I "${TMPDIR:-/tmp}/merge_gate.py" --pr OWNER/REPO#N`.
 `ADMIT`: merge. `NEEDS_OPERATOR`: report once, the PR waits for the operator. `DENY`: fix the reasons.
 Work is **not done** while it is stranded on a feature branch. End each unit with a delta packet.
 

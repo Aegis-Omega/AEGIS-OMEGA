@@ -22,7 +22,8 @@ The gate only decides. It does not merge, and GitHub branch protection still app
                                          policy on the PR's base commit
 With --pr the policy and this evaluator are both taken from the PR's base commit: when the local copy
 differs from the base's, the base's copy runs instead; with no gate on the base, ADMIT becomes
-NEEDS_OPERATOR.
+NEEDS_OPERATOR. That hand-off only helps a trusted copy: a copy from the PR checkout is the candidate's
+and can print ADMIT itself, so load this file from the base branch (AGENTS.md has the command).
 Exit codes: 0 ADMIT, 10 NEEDS_OPERATOR, 11 DENY, 2 unusable input.
 """
 from __future__ import annotations

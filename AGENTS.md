@@ -63,9 +63,10 @@ authorized step → inspect real output → classify → record the delta.
 
 - Never write to `main` directly, never force-push, never rewrite history. Work on an explicit
   branch; check its head before every push and verify the blob SHAs after.
-- **Merging is decided by evidence, not by a phrase.** Run `scripts/merge_gate.py` on a snapshot resolved at the
-  PR's current exact head with `--pr OWNER/REPO#N`, which takes both the policy and the gate itself from the PR's base
-  commit (a PR cannot change the code that judges it). `ADMIT`: an agent may merge. `NEEDS_OPERATOR` (workflows, migrations, payment,
+- **Merging is decided by evidence, not by a phrase.** Never run the gate from the PR checkout: the candidate
+  controls that copy and can print `ADMIT`. Load it from the base branch, outside the checkout:
+  `git fetch -q origin main && git show origin/main:scripts/merge_gate.py > "${TMPDIR:-/tmp}/merge_gate.py" && python3 -I "${TMPDIR:-/tmp}/merge_gate.py" --pr OWNER/REPO#N`
+  It snapshots the PR at its current exact head and takes the policy from the PR's base commit. `ADMIT`: an agent may merge. `NEEDS_OPERATOR` (workflows, migrations, payment,
   policy or authority files): stop, say so once. `DENY`: do not merge. The RH lab PR is `never_merge`.
   The repository ruleset and its required checks still apply.
 - In Claude Code cloud sessions the GitHub MCP server is retired and GraphQL is refused: use

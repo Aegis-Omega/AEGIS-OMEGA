@@ -437,3 +437,19 @@ def test_code_shipped_into_a_secret_bearing_image_needs_the_operator():
     # Frozen constitutional files are stricter still: DENY.
     loose = sorted(f for f in shipped if ev(files=[f])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
     assert loose == []
+
+
+def test_every_documented_gate_run_loads_the_gate_from_the_base_branch():
+    """A gate run from the PR checkout is the candidate's code; only a copy from main can judge it."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    tracked = subprocess.run(["git", "ls-files", "*.md"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    runs, untrusted = 0, []
+    for rel in tracked:
+        for n, line in enumerate((root / rel).read_text(errors="ignore").splitlines(), 1):
+            if re.search(r"merge_gate\.py\"?\s+--pr\b", line):
+                runs += 1
+                if "git show origin/main:scripts/merge_gate.py" not in line:
+                    untrusted.append(f"{rel}:{n}")
+    assert runs >= 2  # AGENTS.md and WORKFLOW.md
+    assert untrusted == []
