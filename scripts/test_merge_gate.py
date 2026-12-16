@@ -15,7 +15,7 @@ H = "a" * 40
 BASE = {
     "repo": "Aegis-Omega/AEGIS-OMEGA", "number": 7, "base": "main", "draft": False,
     "head_sha": H, "live_head_sha": H, "mergeable": True, "unresolved_threads": 0,
-    "files": ["docs/notes.md", "harness/sdk/x.py"],
+    "files": ["docs/notes.md", "packages/aegis-py/aegis/x.py"],
     "checks": [{"name": n, "head_sha": H, "conclusion": "success"} for n in
                ("aegis / automaton-3", "aegis / automaton-2", "Body cites current head", "aegis / kernel-one",
                 "scan-pr / osv-scan", "Main branch enforcement")],
@@ -390,4 +390,50 @@ def test_every_enforcer_of_an_authority_decision_needs_the_operator():
             enforcers.add(rel)
     assert "sovereign-omega-v2/mcp-server/src/index.ts" in enforcers
     loose = sorted(e for e in enforcers if ev(files=[e])["outcome"] != "NEEDS_OPERATOR")
+    assert loose == []
+
+
+def _secret_bearing_images(root):
+    """(dockerfile, context) for every deploy config that hands the service server-side secrets."""
+    import re
+    images = []
+    for cfg in sorted(root.rglob("*cloudbuild.yaml")):
+        text = cfg.read_text()
+        if "--set-secrets" not in text:
+            continue
+        build = text.split("- build", 1)[1].split("- name:", 1)[0]
+        args = [a.strip("'\"") for a in re.findall(r"^\s*-\s+(\S+)\s*$", build, re.M)]
+        context = args[-1].rstrip("/")
+        dockerfile = args[args.index("-f") + 1] if "-f" in args else f"{context}/Dockerfile"
+        images.append((dockerfile, context))
+    render = root / "render.yaml"
+    if render.exists() and "sync: false" in render.read_text():
+        text = render.read_text()
+        for df, ctx in zip(re.findall(r"dockerfilePath:\s*(\S+)", text), re.findall(r"dockerContext:\s*(\S+)", text)):
+            images.append((df.removeprefix("./"), ctx.removeprefix("./").rstrip("/") or "."))
+    return images
+
+
+def test_code_shipped_into_a_secret_bearing_image_needs_the_operator():
+    """Whatever a secret-bearing image COPYs runs with those secrets and enforces their auth."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    images = _secret_bearing_images(root)
+    assert ("sovereign-omega-v2/Dockerfile", "sovereign-omega-v2") in images
+    assert ("vertex/Dockerfile", ".") in images
+    tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    shipped = set()
+    for dockerfile, context in images:
+        for line in (root / dockerfile).read_text().splitlines():
+            m = re.match(r"\s*(?:COPY|ADD)\s+(?!--from)(.+)", line)
+            if not m:
+                continue
+            for src in [s for s in m.group(1).split() if not s.startswith("--")][:-1]:
+                base = src.rstrip("/").removeprefix("./")
+                full = base if context == "." else (f"{context}/{base}" if base not in ("", ".") else context)
+                shipped |= {f for f in tracked if f == full or f.startswith(full + "/")}
+    assert "sovereign-omega-v2/python/bridge.py" in shipped
+    assert "sovereign-omega-v2/python/platform_helpers.py" in shipped
+    # Frozen constitutional files are stricter still: DENY.
+    loose = sorted(f for f in shipped if ev(files=[f])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
     assert loose == []
