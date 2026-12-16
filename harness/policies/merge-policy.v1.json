@@ -45,6 +45,7 @@
     "scripts/contract_equivalence_check.py",
     "scripts/delta-packet.py",
     "scripts/integration_ledger.py",
+    "scripts/osv-new-findings.py",
     "scripts/pr_overlap_guard.py",
     "scripts/run-automaton3-tests.py",
     "scripts/test-claude-authority-boundary.py",
