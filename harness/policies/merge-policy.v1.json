@@ -11,7 +11,9 @@
   "frozen_paths": [
     "sovereign-omega-v2/python/gate.py",
     "sovereign-omega-v2/python/dna.py",
-    "sovereign-omega-v2/python/router.py"
+    "sovereign-omega-v2/python/router.py",
+    "sovereign-omega-v2/docs/SOVEREIGN_OMEGA_INTEGRATED_SPEC_v2.md",
+    "sovereign-omega-v2/ARTIFACT_REGISTRY.md"
   ],
   "operator_paths": [
     ".github/workflows/*",

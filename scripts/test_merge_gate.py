@@ -544,3 +544,20 @@ def test_whatever_a_required_check_executes_needs_the_operator():
     assert "kernel-one/validator.py" in used
     loose = sorted(f for f in used if ev(files=[f])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
     assert loose == []
+
+
+def test_every_file_a_hook_freezes_is_frozen_for_the_gate_too():
+    """A write the agent hooks refuse must not reach main through a merge either."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    frozen = set()
+    for hook in (f for f in tracked if "/.claude/hooks/" in "/" + f and f.endswith(".sh")):
+        project = hook.split(".claude/hooks/")[0]
+        for body in re.findall(r"FROZEN_FILES=\(([^)]*)\)", (root / hook).read_text()):
+            for entry in re.findall(r'"([^"]+)"', body):
+                entry = entry.replace("$REPO/", "")
+                frozen |= {f for f in tracked if f.startswith(project) and (f == entry or f.endswith("/" + entry))}
+    assert "sovereign-omega-v2/docs/SOVEREIGN_OMEGA_INTEGRATED_SPEC_v2.md" in frozen
+    loose = sorted(f for f in frozen if ev(files=[f])["outcome"] != "DENY")
+    assert loose == []
