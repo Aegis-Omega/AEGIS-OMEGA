@@ -1,3 +1,14 @@
+a2418ad197da4a0aa1586dd52ca1985c84d2de8f6982f590204594dd4569f087  .claude/skills/aegis-cloud-recovery/SKILL.md
+eeb1c869e71ef380a66c0285ac571a4e527011badbbcff4f7b727fdaa98cfd37  .claude/skills/aegis-connector-triage/SKILL.md
+54157de6a99af0234f34a985332e77e88d89e2fe4a5c384b733be7ef02e11940  .claude/skills/aegis-execution/SKILL.md
+a30edc062f17fd8dc65556aa105ca75f1523a64984938e2de45eed604d67bc43  .claude/skills/aegis-frontier/SKILL.md
+39af19148e83b91dd91f8d32bf8b82807095613c0d3b7dea06525ef8c03b3632  .claude/skills/aegis-lean-proof-audit/SKILL.md
+8f02941397266ea578ed40af1afefff2cf323acc92150a79cb6ac1d4153693b0  .claude/skills/aegis-skill-evolution/SKILL.md
+a2418ad197da4a0aa1586dd52ca1985c84d2de8f6982f590204594dd4569f087  .claude/skills/aegis-skill-evolution/portable-builder/library/aegis-cloud-recovery/SKILL.md
+eeb1c869e71ef380a66c0285ac571a4e527011badbbcff4f7b727fdaa98cfd37  .claude/skills/aegis-skill-evolution/portable-builder/library/aegis-connector-triage/SKILL.md
+54157de6a99af0234f34a985332e77e88d89e2fe4a5c384b733be7ef02e11940  .claude/skills/aegis-skill-evolution/portable-builder/library/aegis-execution/SKILL.md
+39af19148e83b91dd91f8d32bf8b82807095613c0d3b7dea06525ef8c03b3632  .claude/skills/aegis-skill-evolution/portable-builder/library/aegis-lean-proof-audit/SKILL.md
+8f02941397266ea578ed40af1afefff2cf323acc92150a79cb6ac1d4153693b0  .claude/skills/aegis-skill-evolution/portable-builder/library/aegis-skill-evolution/SKILL.md
 86ee2f2f1018b3262f8547f088caa400b35183e376bcceef28767c901f34fae2  .claude/skills/run-aegis/SKILL.md
 3e53e9cdd8f36b74baf82ab30ae45d7b9f699770105cfcffcea477cdde1bb4be  sovereign-omega-v2/.claude/skills/aegis-architecture/SKILL.md
 c54c603bda3dbff44500633b02881d3907f87d340d6b3e726871ccb3afc1f21f  sovereign-omega-v2/.claude/skills/agent-constitution/SKILL.md
