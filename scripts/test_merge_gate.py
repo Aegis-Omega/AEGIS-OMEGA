@@ -518,3 +518,29 @@ def test_whatever_gated_code_imports_or_loads_is_gated_too():
     assert "scripts/trusted-cognitive-admission.py" in edges["scripts/trusted-cognitive-admission-v2.py"]
     loose = sorted({(dep, f) for f, ds in edges.items() for dep in ds if not gated(dep)})
     assert loose == []
+
+
+def test_whatever_a_required_check_executes_needs_the_operator():
+    """A required check is only as strong as the code and schemas it runs, wherever they live."""
+    import re
+    import yaml
+    root = Path(__file__).resolve().parent.parent
+    tracked = set(subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split())
+    required = set(json.loads((root / "harness/policies/merge-policy.v1.json").read_text())["required_checks"])
+    used, seen = set(), set()
+    for wf in sorted((root / ".github" / "workflows").glob("*.y*ml")):
+        for jid, job in (yaml.safe_load(wf.read_text()).get("jobs") or {}).items():
+            if job.get("name", jid) not in required:
+                continue
+            seen.add(job.get("name", jid))
+            job_wd = ((job.get("defaults") or {}).get("run") or {}).get("working-directory", ".")
+            for step in job.get("steps") or []:
+                wd = step.get("working-directory", job_wd)
+                for tok in re.findall(r"[\w./-]+\.(?:py|sh|mjs|cjs|js|ts|schema\.json)\b", step.get("run", "")):
+                    for c in (Path(wd) / tok, Path(tok)):
+                        if str(c) in tracked:
+                            used.add(str(c))
+    assert seen == required - {"scan-pr / osv-scan"}  # osv-scan job is a reusable-workflow call
+    assert "kernel-one/validator.py" in used
+    loose = sorted(f for f in used if ev(files=[f])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
+    assert loose == []
