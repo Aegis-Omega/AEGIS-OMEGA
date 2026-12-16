@@ -193,6 +193,13 @@ def test_nested_claude_configs_need_the_operator():
         assert ev(files=[f])["outcome"] == "NEEDS_OPERATOR"
 
 
+def test_deploy_build_inputs_need_the_operator():
+    for f in ("sovereign-omega-v2/Dockerfile", "sovereign-omega-v2/Dockerfile.repro",
+              "vertex/hub.Dockerfile", ".dockerignore", "hub/vercel.json",
+              "docker-compose.yml"):
+        assert ev(files=[f])["outcome"] == "NEEDS_OPERATOR", f
+
+
 def test_policy_is_read_from_the_base_commit(monkeypatch):
     import base64
     relaxed = dict(mg.load_policy(), operator_paths=[])
