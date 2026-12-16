@@ -194,7 +194,7 @@ python python/tests/test_platform.py   # must show 453 PASS
 | `harness/sdk/delta_packet.py` | Hash-chained, evidence-bound hand-off packet; verify, chain, freshness, reconcile | T1 |
 | `harness/sdk/a2a_adapter.py` | A2A (JSON-RPC) adapter; verify-only, no effects | T2 |
 | `harness/sdk/self_model_ledger.py` | Self-model error ledger; authority NONE, never effect evidence | T2 |
-| `scripts/delta-packet.py` | CLI boundary for the MCP delta tools | T2 |
+| `scripts/delta-packet.py` | CLI: verify / reconcile delta packets | T2 |
 | `scripts/merge_gate.py` | Merge decision from exact-head evidence: ADMIT / NEEDS_OPERATOR / DENY | T1 |
 | `harness/policies/merge-policy.v1.json` | Merge policy: never_merge lanes, frozen and operator paths, required checks | T1 |
 | `harness/tests/test_delta_packet.py`, `test_a2a_adapter.py`, `test_self_model_ledger.py` | Tests for the above | T1 |

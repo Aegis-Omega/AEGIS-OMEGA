@@ -52,7 +52,7 @@ for d in "${CLAUDE_PROJECT_DIR:-}" "$PWD" /home/user/AEGIS-OMEGA /workspace/AEGI
 ## Working with other assistants
 
 Claude, ChatGPT and Codex each do real work. After a work unit, hand over a delta packet
-(`harness/sdk/delta_packet.py`; MCP `aegis_delta_verify`, `aegis_delta_reconcile`). Do not pretend a
+(`harness/sdk/delta_packet.py`; CLI `scripts/delta-packet.py verify|reconcile`). Do not pretend a
 cross-assistant sync exists unless it is configured and verified.
 
 ## CI and limits
