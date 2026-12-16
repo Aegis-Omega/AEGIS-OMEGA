@@ -86,5 +86,7 @@ with the exact place, and continue with everything else.
 (use current issue and source, not historical queue counts) · #741 this page and
 a short CLAUDE.md · #742 preserve and index proof/ and research/ lanes before
 any move · RH lab queue in HANDOFF.md · required check `scan-pr / osv-scan` never starts
-(OSV-Scanner `startup_failure` in 99 of the last 100 runs on the `@v2.3.8` tag; the one success
-used a full commit SHA), so no PR can satisfy the ruleset until the workflow is SHA-pinned.
+(OSV-Scanner `startup_failure` in 99 of its last 100 runs; also ci.yml 26 of 30, greetings and the
+Constitutional Automaton). Pinning to the SHA of the one successful run did not help (#845), so the
+cause sits in the organization's Actions settings or billing, which only the operator can see.
+Until it reports, no PR satisfies the ruleset.
