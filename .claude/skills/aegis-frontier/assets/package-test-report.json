@@ -1,0 +1,18 @@
+{
+  "schema": "aegis.frontier.package-test.v1",
+  "date": "2026-12-15",
+  "scope": "local utilities; synthetic fixtures and two CLI processes, not cross-host or live agents",
+  "command": "python -m unittest discover -s scripts -p 'test_*.py'",
+  "test_count": 60,
+  "passed": 60,
+  "failed": 0,
+  "exit_code": 0,
+  "baseline_test_count": 35,
+  "new_handoff_test_count": 25,
+  "audit_script_sha256": "6f270dbfd5793d3d76238ecabe3e0b4d652eecde9a1f02f541d8d700e6d0a5cf",
+  "test_script_sha256": "4d72e98b30b633c36d4a8c9d0cd355f0caaa61a38783e618c2a7da8a06734b95",
+  "handoff_test_script_sha256": "29302b5907e192168fcee2a628cd7fc5e14624f1d48b0c527fe52a42c686e15a",
+  "real_agent_evaluation_cases": 24,
+  "real_agent_evaluation_observed_runs": 0,
+  "operational_admission": false
+}

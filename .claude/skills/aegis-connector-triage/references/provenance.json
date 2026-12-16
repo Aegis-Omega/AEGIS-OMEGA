@@ -1,0 +1,14 @@
+{
+  "authority_effect": "NONE",
+  "basis": "observed source metadata, not hosted CI or installation",
+  "execution_effect": "NONE",
+  "name": "aegis-connector-triage",
+  "promotion": "NOT_ADMITTED",
+  "schema": "aegis.skill_provenance.v2",
+  "source_ids": [
+    "ag_issue_776",
+    "ag_pr_775",
+    "ag_map"
+  ],
+  "source_snapshot_sha256": "b2793341fc9670081fda29e58f8af66b9f0ef41297859bf4330364f5f4ca6a4a"
+}

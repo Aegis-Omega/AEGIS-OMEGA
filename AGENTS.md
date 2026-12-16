@@ -21,6 +21,14 @@ older docs; when a doc disagrees with the code, the code wins.
   `fix/rh-live-evidence-provenance-20261024`. Read `research/rh/aegis_math/HANDOFF.md`
   first and update its section 5 when you stop. Never declare RH proved.
 
+## Shared procedure
+
+Every host follows the same skills in `.claude/skills/`: `aegis-frontier` (entry point,
+VERIFIED/OPEN/UNKNOWN reporting), `aegis-execution`, `aegis-lean-proof-audit`,
+`aegis-connector-triage`, `aegis-cloud-recovery`, `aegis-skill-evolution`. Claude Code
+loads them automatically; Codex and other hosts read the relevant `SKILL.md` before
+acting. They are procedure, not authority: this page and the operator still decide.
+
 ## Environment
 
 - Checkouts live at `/home/user/<repo>` (Claude Code cloud) or `/workspace/<repo>`

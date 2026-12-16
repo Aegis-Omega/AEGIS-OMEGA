@@ -1,0 +1,52 @@
+{
+  "schema": "aegis.provider_port_map.v1",
+  "source_of_authority": "existing_AEGIS_governance_only",
+  "default_execution_effect": "NONE",
+  "default_authority_effect": "NONE",
+  "port_names": [
+    {
+      "port": "artifact.read",
+      "description": "Read a local or accessible connected file by exact identifier",
+      "required_check": "file exists and returned bytes match expected content identity when known",
+      "fallback": "UNKNOWN_NO_ACCESS"
+    },
+    {
+      "port": "source.git.inspect",
+      "description": "Read repository, issue, PR, exact file/commit and source SHA",
+      "required_check": "repository identity, immutable SHA and live state",
+      "fallback": "UNKNOWN_NO_CONNECTOR"
+    },
+    {
+      "port": "ci.inspect",
+      "description": "Read workflow attempt, job, log and artifact for exact head",
+      "required_check": "compiled source identity and log result, never PR prose alone",
+      "fallback": "UNKNOWN_NO_CI"
+    },
+    {
+      "port": "local.verify",
+      "description": "Execute bounded local validation in an available trusted environment",
+      "required_check": "actual command, exit status and source hash recorded",
+      "fallback": "UNKNOWN_NO_EXECUTION"
+    },
+    {
+      "port": "checkpoint.reuse",
+      "description": "Reuse existing source-bound verified checkpoint only",
+      "required_check": "transitive source digests, artifact hashes, exact dependent build",
+      "fallback": "STOP_SOURCE_DRIFT"
+    },
+    {
+      "port": "mutation.execute",
+      "description": "Privileged mutation never bound automatically by Skill import",
+      "required_check": "independent current operator authority and explicit request",
+      "fallback": "DENIED"
+    }
+  ],
+  "provider_adapters": [
+    {"name":"claude_export","kind":"local_zip_manifest","status":"implemented_offline_intake_only"},
+    {"name":"chatgpt_export","kind":"local_zip","status":"implemented_offline_intake_only"},
+    {"name":"generic_export","kind":"local_zip","status":"implemented_offline_intake_only"},
+    {"name":"github_snapshot","kind":"json_source_index","status":"implemented_offline_intake_only"}
+  ],
+  "installation_verified": false,
+  "remote_connector_verified": false
+}

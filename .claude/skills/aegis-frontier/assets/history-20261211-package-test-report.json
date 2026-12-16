@@ -1,0 +1,15 @@
+{
+  "schema": "aegis.frontier.package-test.v1",
+  "date": "2026-12-11",
+  "scope": "local utility regression tests; synthetic fixtures only",
+  "command": "python -m unittest discover -s scripts -p 'test_*.py'",
+  "test_count": 35,
+  "passed": 35,
+  "failed": 0,
+  "exit_code": 0,
+  "audit_script_sha256": "388e4096da4aab991e1326c4062c177e5dc78d0bc7ed830899afc9ace3d8b0c1",
+  "test_script_sha256": "4d72e98b30b633c36d4a8c9d0cd355f0caaa61a38783e618c2a7da8a06734b95",
+  "real_agent_evaluation_cases": 24,
+  "real_agent_evaluation_observed_runs": 0,
+  "operational_admission": false
+}

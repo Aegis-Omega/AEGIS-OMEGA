@@ -1,0 +1,329 @@
+{
+  "schema": "aegis.frontier.source-manifest.v1",
+  "date": "2026-12-11",
+  "archives": [
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "sha256": "b202899463ec5f3d8329876833f7fb2626efceb3ca1891b6b16e35bf71999a41",
+      "files": 1974,
+      "entrypoints": 62,
+      "crc_ok": true
+    },
+    {
+      "archive": "AegisOmega-main.zip",
+      "sha256": "631de98bd9a8de110baa5e05bbf88a538091545b0b1d0c0409da54898f8551f9",
+      "files": 1009,
+      "entrypoints": 1,
+      "crc_ok": true
+    },
+    {
+      "archive": "info-main(1).zip",
+      "sha256": "df6099c100996dee84b9c42e25fa47f9c85c6d5d41d728c281fd0d8ae481a9d8",
+      "files": 43,
+      "entrypoints": 0,
+      "crc_ok": true
+    },
+    {
+      "archive": "sovereign-guard-master.zip",
+      "sha256": "27c45b67963de4b3bccb33a9319aa446e1196e5303fd9751348b97e506663e77",
+      "files": 44,
+      "entrypoints": 0,
+      "crc_ok": true
+    },
+    {
+      "archive": "Aegis-Omega-aegis-research-lanes-main.zip",
+      "sha256": "f5c4ea1f5c0f25a59b4500af5904a9a4073dfdf0f72a0e0986a37be2a407998f",
+      "files": 4,
+      "entrypoints": 0,
+      "crc_ok": true
+    },
+    {
+      "archive": "AEGIS-OMEGA-main(1).zip",
+      "sha256": "b202899463ec5f3d8329876833f7fb2626efceb3ca1891b6b16e35bf71999a41",
+      "files": 1974,
+      "crc_ok": true,
+      "entrypoints": 62
+    },
+    {
+      "archive": "info-main.zip",
+      "sha256": "346d68ae7d22b15147af46de6a9ada5d70d9e59725889f8d9860a90a225e52fb",
+      "files": 0,
+      "crc_ok": true,
+      "entrypoints": 0
+    }
+  ],
+  "selected_entries": [
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "AGENTS.md",
+      "sha256": "fcf738981417f37d70b418e6abe139c72d0c08625e843bc8ec0d5dca3f9093f5",
+      "bytes": 3329,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "HANDOFF.md",
+      "sha256": "3606397b7d5cbe8db4b58a662defbc49799c8a0811a3642e1fb5a6d901c3c673",
+      "bytes": 23747,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "REPO_MAP.md",
+      "sha256": "47ca2e7ed475914b94e2b240e230d94b85a15eedfa1453a330f3f4b2bce1447a",
+      "bytes": 7718,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/AGENTS.md",
+      "sha256": "c19d76913cb7ba1c63156056965db072f54de8e45d251991a9d20a0e7032d177",
+      "bytes": 3910,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/ARTIFACT_REGISTRY.md",
+      "sha256": "64d0c8247e8ca940321a5a84d00cc7c9effcf503c19fceb58c0d12ce3d865dcf",
+      "bytes": 4187,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "docs/discoveries/SKILL_HARNESS_AUTHORITY_GAP.md",
+      "sha256": "1e95709823b3dee2089a07fec6d1eb5f088c20d2bd20a7854fce09547c3ea0aa",
+      "bytes": 3498,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "docs/GATE_202_HARNESS_SDK.md",
+      "sha256": "e0444787d04903c7797913f00465e17b40398967f287289274fedeb472091478",
+      "bytes": 8902,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "harness/policies/capability-map.v1.json",
+      "sha256": "ff2e8965043a539d3101e66315ae059e93b5c92ec44f859afdff8eb7af06dc6c",
+      "bytes": 1221,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "harness/policies/consequence-policy.v1.json",
+      "sha256": "705591e5f8874db09b5d666363b92ff638e2d65ff12bc8494a4c9a294675e3a3",
+      "bytes": 890,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "harness/sdk/skill_authority.py",
+      "sha256": "4b1b7a35e87c8adf05cd2229a17e3d406d88b3afdbb38bc2d498e1703ea88e2e",
+      "bytes": 12284,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "harness/sdk/skill_routing.py",
+      "sha256": "4a9958ad4c2460aa22585b574161cfc6b94b64af5af89613f8601a4bb8a2d594",
+      "bytes": 8047,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "research/rh/feshbach_arb_v3/RECEIPT.json",
+      "sha256": "e976ec5758cfad8c60d5ae386ab232667d5af5e04f99be96877773b53cbea9f2",
+      "bytes": 6234,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "research/rh/RAMANUJAN_SHIFT_WEIL_PROBE_V1.md",
+      "sha256": "df04e3551f094d57aef3e4299e98261dda3ec0afda6d1e2ef38a31a6ba709fe9",
+      "bytes": 1975,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/docs/WORKSPACE_MEMORY_MODEL.md",
+      "sha256": "fc516c4934f61d87cbe927acb72e647ca71aeea9e9011b353cfc3bd78fabad4a",
+      "bytes": 3265,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/formal/README.md",
+      "sha256": "612d737f61bdb1af14ec7ec58413f3b25a8ee7b51c311116dde9389fc7958899",
+      "bytes": 566,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "verifiable/README.md",
+      "sha256": "4dd8b7b6bc4adefd2ae6e11ab029f6e28091cfffb580d2103a655bbdf3be3bc2",
+      "bytes": 4684,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "genomics/README.md",
+      "sha256": "31e4d6adffdb4ae6059865fee642d2df04ac22153c6e02f29d64883d9e74dcab",
+      "bytes": 7443,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "plugins/aegis-omega/README.md",
+      "sha256": "3a28b36cc3bb610e6863deaa0e28839ace214552a4845d73c129a5546f080082",
+      "bytes": 1160,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": ".claude/skills/run-aegis/SKILL.md",
+      "sha256": "86ee2f2f1018b3262f8547f088caa400b35183e376bcceef28767c901f34fae2",
+      "bytes": 4970,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/.claude/skills/agent-constitution/SKILL.md",
+      "sha256": "c54c603bda3dbff44500633b02881d3907f87d340d6b3e726871ccb3afc1f21f",
+      "bytes": 3321,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/.claude/skills/execution-boundary/SKILL.md",
+      "sha256": "c52f40ede81aa701b53317a948d93ffac40cd3f7e031a13e5f94e8d2410b11d9",
+      "bytes": 4289,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/.claude/skills/corpus-ingestion/SKILL.md",
+      "sha256": "cf83ba81553766241b2c2f7b0191269731fbad6670616b37bd2b8f612bbf815e",
+      "bytes": 8126,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/.claude/skills/autopoiesis/SKILL.md",
+      "sha256": "9b246b58463ad7f690d8fa454091763aae43742ea8aceb95b89dd277c776d9ef",
+      "bytes": 11156,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/.claude/skills/gate-execution/SKILL.md",
+      "sha256": "d27e07071a88c5b436a082403d933b8381fbceaf7e9f17fadc5af5fd3fb7140f",
+      "bytes": 2456,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/.claude/skills/verification-before-completion/SKILL.md",
+      "sha256": "506de9c2b1a5a2fa91e7ae91430c1da786d19f07fd45522d5d0fd9965e906a50",
+      "bytes": 4368,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AEGIS-OMEGA-main.zip",
+      "path": "sovereign-omega-v2/.claude/skills/stop-slop/SKILL.md",
+      "sha256": "7adee7d86601e3c1d01a70aeaed0324b635728cadc24c6e48adb4f6cface2074",
+      "bytes": 6519,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AegisOmega-main.zip",
+      "path": "HANDOFF.md",
+      "sha256": "3606397b7d5cbe8db4b58a662defbc49799c8a0811a3642e1fb5a6d901c3c673",
+      "bytes": 23747,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AegisOmega-main.zip",
+      "path": "REPO_MAP.md",
+      "sha256": "47ca2e7ed475914b94e2b240e230d94b85a15eedfa1453a330f3f4b2bce1447a",
+      "bytes": 7718,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "AegisOmega-main.zip",
+      "path": "harness/policies/consequence-policy.v1.json",
+      "sha256": "705591e5f8874db09b5d666363b92ff638e2d65ff12bc8494a4c9a294675e3a3",
+      "bytes": 890,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "info-main(1).zip",
+      "path": "apps/aegis-local-desk/README.md",
+      "sha256": "27749f825ec6abc4a21e2203b3a7f3558f4bb74fe04d61667080d609e6457fdc",
+      "bytes": 6626,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "info-main(1).zip",
+      "path": "apps/aegis-local-desk/CONTINUITY.md",
+      "sha256": "f5a800edf039a4e51b72b94e7f299a5de75ec0641b9e9e4a7d835687ea5f3170",
+      "bytes": 2211,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "info-main(1).zip",
+      "path": "witness-results/aegis-repository-enforcement.json",
+      "sha256": "fb817586c16d5a30abd147e28ac56deabffb2949fe1b6212330c595d4afb229b",
+      "bytes": 614,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "sovereign-guard-master.zip",
+      "path": "README.md",
+      "sha256": "23e0554686da0ac65c7e35e611bf2320a96bbb01af7e6de72af0f4b5814b7b5b",
+      "bytes": 3998,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "sovereign-guard-master.zip",
+      "path": "AUDIT_REPORT.md",
+      "sha256": "c5edda948713a1f434e23401864d06e46405a65ad918c3b2ebed0096bc7d1244",
+      "bytes": 23387,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "Aegis-Omega-aegis-research-lanes-main.zip",
+      "path": "README.md",
+      "sha256": "b84acb1f62a2816a05ae644d4544a4ebf928e6e5e93878ace69335b316552718",
+      "bytes": 928,
+      "coverage": "selected source read or byte inspected; not replayed"
+    },
+    {
+      "archive": "Aegis-Omega-aegis-research-lanes-main.zip",
+      "path": "lanes.txt",
+      "sha256": "9eb96346ebc293bf848c9c6c1981cb730846572e43e9e906b127fc69cd7226cf",
+      "bytes": 3443,
+      "coverage": "selected source read or byte inspected; not replayed"
+    }
+  ],
+  "audit_summary": {
+    "source": "audit-logs-2026-12-11.json",
+    "sha256": "26707e88c003ffb28db72ff1c5e7e9f29e1abd53b9c55b41eae450375c23ebdc",
+    "event_count": 50,
+    "event_types": {
+      "tenant.usage_limit.user.updated": 2,
+      "tenant.resource_role_assignment.created": 3,
+      "role.assignment.created": 16,
+      "tenant.user.looked_up": 9,
+      "tenant.role_assignment.created": 7,
+      "tenant.resource_share_grant.deleted": 1,
+      "tenant.metadata.updated": 3,
+      "tenant.domain.created": 5,
+      "tenant.resource_share_grant.revoked": 1,
+      "tenant.resource_share_grant.updated": 1,
+      "tenant.resource_share_grant.created": 1,
+      "tenant.add_admin_user": 1
+    }
+  },
+  "scope": "Read-only source anchors; not proof of live HEAD, build, tests, access or claims. No raw source payloads embedded."
+}

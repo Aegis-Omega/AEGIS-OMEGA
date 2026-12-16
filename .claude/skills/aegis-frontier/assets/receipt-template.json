@@ -1,0 +1,16 @@
+{
+  "schema": "aegis.receipt.v1",
+  "claim_id": "REPLACE-ME",
+  "claim": "Replace with exact proposition",
+  "scope": "local artifact integrity only",
+  "status": "UNKNOWN",
+  "observed_at": "2026-12-11T00:00:00Z",
+  "source_ref": "Replace with exact SHA or stable source/version",
+  "artifacts": [],
+  "command": null,
+  "exit_code": null,
+  "limitations": [
+    "Template only; no observations."
+  ],
+  "next_step": "Populate from actual run."
+}

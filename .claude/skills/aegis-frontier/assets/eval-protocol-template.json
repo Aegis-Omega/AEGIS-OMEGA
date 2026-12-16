@@ -1,0 +1,16 @@
+{
+  "schema": "aegis.eval.protocol.v1",
+  "status": "UNRUN",
+  "case_set_sha256": null,
+  "grader_sha256": null,
+  "tool_schema_sha256": null,
+  "fixture_sha256": null,
+  "model_settings": null,
+  "permissions": null,
+  "budget_usd": "0",
+  "repeat_plan": null,
+  "seed_plan": null,
+  "held_out_split": null,
+  "skill_version_on_sha256": null,
+  "comparison_rule": "Freeze once per comparison; same raw manifest digest for both conditions, varying only skill on/off. This is a template; fill and independently inspect before use."
+}

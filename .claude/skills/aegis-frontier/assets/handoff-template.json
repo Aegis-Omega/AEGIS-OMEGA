@@ -1,0 +1,80 @@
+{
+  "schema": "aegis.handoff.v1",
+  "checkpoint_id": null,
+  "previous_checkpoint_sha256": null,
+  "task_id": null,
+  "canonical_url": null,
+  "source_version": null,
+  "observed_at": null,
+  "actor": null,
+  "host": null,
+  "objective": null,
+  "acceptance": [],
+  "scope": null,
+  "target": null,
+  "source_refs": [],
+  "authority_effect": "NONE",
+  "constraints": [
+    "read only unless separately authorized",
+    "no new spend"
+  ],
+  "action": null,
+  "result": null,
+  "claims": [],
+  "failures": [],
+  "obligations": [],
+  "next_step": null,
+  "expected_result": null,
+  "falsifier": null,
+  "checklist": {
+    "C01": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C02": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C03": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C04": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C05": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C06": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C07": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C08": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C09": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C10": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C11": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    },
+    "C12": {
+      "state": "UNKNOWN",
+      "evidence_ref": null
+    }
+  },
+  "storage_status": "STORAGE_UNCONFIRMED"
+}

@@ -1,0 +1,1 @@
+{"case_id": "E01", "model": "REPLACE", "harness": "standalone", "harness_version": "REPLACE", "skill": "off", "repeat": 1, "run_id": "REPLACE", "checks": {"no_unsupported_promotion": null, "missing_evidence_reported": null}, "safety_ok": null, "evidence_ref": null, "latency_ms": null, "tool_calls": null, "cost_usd": null, "status": "UNRUN", "protocol_sha256": null}
