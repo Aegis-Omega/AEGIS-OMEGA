@@ -453,3 +453,21 @@ def test_every_documented_gate_run_loads_the_gate_from_the_base_branch():
                     untrusted.append(f"{rel}:{n}")
     assert runs >= 2  # AGENTS.md and WORKFLOW.md
     assert untrusted == []
+
+
+def test_every_deployed_worker_source_tree_needs_the_operator():
+    """A Cloudflare Worker's code runs server-side with its dashboard secrets (wrangler secret put)."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    configs = [f for f in tracked if re.search(r"(^|/)wrangler\.(jsonc?|toml)$", f)]
+    assert "wrangler.jsonc" in configs
+    shipped = set()
+    for cfg in configs:
+        m = re.search(r"""^\s*"?main"?\s*[:=]\s*["']([^"']+)["']""", (root / cfg).read_text(), re.M)
+        assert m, f"{cfg} names no Worker entry point"
+        src_dir = str(Path(cfg).parent / Path(m.group(1)).parent).removeprefix("./")
+        shipped |= {f for f in tracked if f.startswith(src_dir.rstrip("/") + "/")}
+    assert "worker-src/index.ts" in shipped
+    loose = sorted(f for f in shipped if ev(files=[f])["outcome"] != "NEEDS_OPERATOR")
+    assert loose == []

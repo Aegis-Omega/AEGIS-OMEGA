@@ -45,6 +45,7 @@
     "agents/*",
     "harness/*",
     "sovereign-omega-v2/python/*",
+    "worker-src/*",
     "packages/shared/lib/access.ts",
     ".claude/*",
     "*/.claude/*",
