@@ -1,0 +1,141 @@
+from __future__ import annotations
+
+import copy
+import importlib.util
+from pathlib import Path
+
+import pytest
+
+from harness.sdk import delta_packet as dp
+
+HEAD = "a" * 40
+OTHER = "b" * 40
+ART = "c" * 64
+
+
+def _head(sha=HEAD):
+    return {"repo": "Aegis-Omega/AEGIS-OMEGA", "ref": "refs/pull/1/head", "sha": sha,
+            "resolved_at": "2026-11-24T00:00:00Z", "valid_until": "2026-11-25T00:00:00Z"}
+
+
+def _claim(key="ci", kind="HOSTED_CI", status="VERIFIED", value="green", evidence=None, **extra):
+    c = {"claim_key": key, "kind": kind, "status": status, "value": value}
+    if evidence is None and status == "VERIFIED":
+        evidence = [{"kind": kind, "head_sha": HEAD, "artifact_sha256": ART}]
+    if evidence is not None:
+        c["evidence"] = evidence
+    c.update(extra)
+    return c
+
+
+def _packet(claims=None, seq=0, prev=dp.GENESIS, assistant="claude", head=None):
+    return dp.build_packet(
+        seq=seq, prev_hash=prev,
+        sender={"assistant": assistant, "session": "s-1"},
+        work_unit={"id": "wu-1", "summary": "unit"},
+        head=head or _head(),
+        claims=claims if claims is not None else [_claim()],
+    )
+
+
+def test_valid_packet_verifies():
+    assert dp.verify_packet(_packet()).ok
+
+
+def test_canon_matches_canonical_envelope_byte_for_byte():
+    path = Path(__file__).resolve().parents[2] / "sovereign-omega-v2" / "python" / "canonical_envelope.py"
+    spec = importlib.util.spec_from_file_location("canonical_envelope", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sample = {"b": [1, "é", {"z": None, "a": True}], "a": "x́"}
+    assert dp.canon(sample) == mod.canon(sample)
+
+
+def test_float_is_rejected():
+    p = _packet()
+    p["claims"][0]["value"] = 0.5
+    assert "NON_CANONICAL" in dp.verify_packet(p).reasons
+
+
+def test_tamper_is_detected():
+    p = _packet()
+    p["claims"][0]["value"] = "red"
+    assert "BODY_HASH_MISMATCH" in dp.verify_packet(p).reasons
+
+
+def test_verified_needs_evidence_of_the_same_kind():
+    ev = [{"kind": "HOSTED_CI", "head_sha": HEAD, "artifact_sha256": ART}]
+    p = _packet([_claim(kind="DEPLOYMENT", evidence=ev)])
+    assert "VERIFIED_WITHOUT_MATCHING_EVIDENCE:ci" in dp.verify_packet(p).reasons
+
+
+def test_verified_needs_evidence_bound_to_packet_head():
+    ev = [{"kind": "HOSTED_CI", "head_sha": OTHER, "artifact_sha256": ART}]
+    p = _packet([_claim(evidence=ev)])
+    assert not dp.verify_packet(p).ok
+
+
+def test_observation_can_never_be_verified():
+    p = _packet([_claim(kind="OBSERVATION", evidence=[])])
+    assert "OBSERVATION_CANNOT_BE_VERIFIED:ci" in dp.verify_packet(p).reasons
+
+
+@pytest.mark.parametrize("topic", ["AGI", "RIEMANN_HYPOTHESIS"])
+def test_reserved_topics_cannot_be_verified(topic):
+    p = _packet([_claim(kind="MATHEMATICAL_CLOSURE", topic=topic)])
+    assert f"RESERVED_TOPIC_CANNOT_BE_VERIFIED:ci" in dp.verify_packet(p).reasons
+
+
+def test_reserved_topic_may_be_open():
+    p = _packet([_claim(kind="MATHEMATICAL_CLOSURE", status="OPEN", value="open", topic="RIEMANN_HYPOTHESIS")])
+    assert dp.verify_packet(p).ok
+
+
+def test_duplicate_claim_key_rejected():
+    p = _packet([_claim(), _claim()])
+    assert "DUPLICATE_CLAIM:ci" in dp.verify_packet(p).reasons
+
+
+def test_chain_links_and_detects_break_and_gap():
+    a = _packet()
+    b = _packet(seq=1, prev=a["body_hash"])
+    assert dp.verify_chain([a, b]).ok
+    bad = _packet(seq=1, prev=dp.GENESIS)
+    assert any("CHAIN_BROKEN" in r for r in dp.verify_chain([a, bad]).reasons)
+    gap = _packet(seq=5, prev=a["body_hash"])
+    assert any("SEQ_GAP" in r for r in dp.verify_chain([a, gap]).reasons)
+
+
+def test_freshness_stale_is_never_fresh():
+    p = _packet()
+    assert dp.freshness(p, HEAD) == "FRESH"
+    assert dp.freshness(p, OTHER, is_ancestor=True) == "STALE_SUPERSEDED"
+    assert dp.freshness(p, OTHER, is_ancestor=False) == "STALE_DIVERGENT"
+    assert dp.freshness(p, OTHER) == "STALE_UNKNOWN"
+    assert dp.freshness(p, HEAD, now="2026-12-01T00:00:00Z") == "EXPIRED"
+
+
+def test_reconcile_surfaces_conflict_instead_of_voting():
+    a = _packet([_claim(key="rh", kind="OBSERVATION", status="REPORTED", value="open")], assistant="claude")
+    b = _packet([_claim(key="rh", kind="OBSERVATION", status="REPORTED", value="closed")], assistant="chatgpt")
+    c = _packet([_claim(key="rh", kind="OBSERVATION", status="REPORTED", value="closed")], assistant="codex")
+    out = dp.reconcile([a, b, c])
+    assert out["claims"]["rh"]["status"] == "CONFLICT"
+    assert len(out["claims"]["rh"]["positions"]) == 3
+
+
+def test_reconcile_counts_independent_confirmations_and_rejects_invalid():
+    a = _packet(assistant="claude")
+    b = _packet(assistant="codex")
+    bad = copy.deepcopy(_packet(assistant="chatgpt"))
+    bad["claims"][0]["value"] = "tampered"
+    out = dp.reconcile([a, b, bad])
+    assert out["claims"]["ci"]["status"] == "VERIFIED"
+    assert out["claims"]["ci"]["confirmations"] == 2
+    assert out["rejected"][0]["index"] == 2
+
+
+def test_unknown_does_not_create_conflict():
+    a = _packet([_claim(key="x", kind="OBSERVATION", status="REPORTED", value="1")], assistant="claude")
+    b = _packet([_claim(key="x", kind="OBSERVATION", status="UNKNOWN", value=None)], assistant="codex")
+    assert dp.reconcile([a, b])["claims"]["x"]["status"] == "REPORTED"

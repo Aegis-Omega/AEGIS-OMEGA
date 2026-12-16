@@ -17,7 +17,7 @@ older docs; when a doc disagrees with the code, the code wins.
 
 - **AEGIS-OMEGA** (this repo): product and runtime. Layout and commands in `CLAUDE.md`,
   what is wired or dead in `REPO_MAP.md`.
-- **RH lab**: Aegis-Omega/formal-conjectures, PR #92 (draft, never merge), branch
+- **RH lab**: Aegis-Omega/formal-conjectures, PR #92 (draft, `never_merge` in the merge policy), branch
   `fix/rh-live-evidence-provenance-20261024`. Read `research/rh/aegis_math/HANDOFF.md`
   first and update its section 5 when you stop. Never declare RH proved.
 
@@ -36,14 +36,24 @@ for d in "${CLAUDE_PROJECT_DIR:-}" "$PWD" /home/user/AEGIS-OMEGA /workspace/AEGI
 
 ## Changing code
 
-- Never write to `main`, never merge, never force-push, never rewrite history. Work on an
-  explicit branch; check its head before every push and verify the blob SHAs after.
+- Never write to `main` directly, never force-push, never rewrite history. Work on an explicit
+  branch; check its head before every push and verify the blob SHAs after.
+- **Merging is decided by evidence, not by a phrase.** Run `scripts/merge_gate.py` on a snapshot resolved at the
+  PR's current exact head. `ADMIT`: an agent may merge. `NEEDS_OPERATOR` (workflows, migrations, payment,
+  policy or authority files): stop, say so once. `DENY`: do not merge. The RH lab PR is `never_merge`.
+  The repository ruleset and its required checks still apply.
 - In Claude Code the authority guard (`scripts/claude-authority-guard.py`) blocks pushes
   from the shell; push through the GitHub MCP (`push_files`) to a non-main branch.
 - Frozen: `sovereign-omega-v2/python/gate.py`, `dna.py`, `router.py`. Never commit `.env`
   files or secrets.
 - Gate before a commit that touches TypeScript:
   `cd sovereign-omega-v2 && npm run test && npm run typecheck && npm run build`.
+
+## Working with other assistants
+
+Claude, ChatGPT and Codex each do real work. After a work unit, hand over a delta packet
+(`harness/sdk/delta_packet.py`; MCP `aegis_delta_verify`, `aegis_delta_reconcile`). Do not pretend a
+cross-assistant sync exists unless it is configured and verified.
 
 ## CI and limits
 

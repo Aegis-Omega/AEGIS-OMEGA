@@ -1,0 +1,43 @@
+name: agent-handoff-tests
+
+on:
+  pull_request:
+    paths:
+      - "harness/**"
+      - "agents/**"
+      - "sovereign-mesh/**"
+      - "scripts/merge_gate.py"
+      - "scripts/test_merge_gate.py"
+      - "scripts/delta-packet.py"
+      - "sovereign-omega-v2/mcp-server/**"
+      - ".github/workflows/agent-handoff-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade pip pytest -r agents/requirements.txt
+      - run: python -m pytest harness/tests agents/tests sovereign-mesh/tests scripts/test_merge_gate.py -q
+
+  mcp-delta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - working-directory: sovereign-omega-v2/mcp-server
+        run: |
+          npm ci
+          npm run build --if-present
+          npm run test:delta

@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "protected_base": "main",
+  "never_merge": [
+    {
+      "repo": "Aegis-Omega/formal-conjectures",
+      "number": 92,
+      "reason": "RH lab lane: stays draft, never merged"
+    }
+  ],
+  "frozen_paths": [
+    "sovereign-omega-v2/python/gate.py",
+    "sovereign-omega-v2/python/dna.py",
+    "sovereign-omega-v2/python/router.py"
+  ],
+  "operator_paths": [
+    ".github/workflows/*",
+    "supabase/migrations/*",
+    "supabase/functions/verify-paypal/*",
+    "terraform/*",
+    "wrangler.jsonc",
+    "vercel.json",
+    "render.yaml",
+    "docker-compose.yml",
+    "DEPLOY.md",
+    "SECURITY.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "harness/policies/*",
+    "scripts/claude-authority-guard.py",
+    "scripts/automaton3-authority.py",
+    "packages/shared/lib/access.ts",
+    ".claude/*",
+    "scripts/merge_gate.py",
+    "scripts/test_merge_gate.py"
+  ],
+  "required_checks": [
+    "aegis / automaton-3",
+    "aegis / automaton-2",
+    "Body cites current head",
+    "aegis / kernel-one",
+    "scan-pr / osv-scan",
+    "Main branch enforcement"
+  ],
+  "min_fresh_checks": 1
+}

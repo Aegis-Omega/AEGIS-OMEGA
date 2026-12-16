@@ -1,0 +1,112 @@
+from __future__ import annotations
+
+import copy
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import merge_gate as mg  # noqa: E402
+
+H = "a" * 40
+BASE = {
+    "repo": "Aegis-Omega/AEGIS-OMEGA", "number": 7, "base": "main", "draft": False,
+    "head_sha": H, "live_head_sha": H, "mergeable": True, "unresolved_threads": 0,
+    "files": ["docs/notes.md", "harness/sdk/x.py"],
+    "checks": [{"name": n, "head_sha": H, "conclusion": "success"} for n in
+               ("aegis / automaton-3", "aegis / automaton-2", "Body cites current head", "aegis / kernel-one",
+                "scan-pr / osv-scan", "Main branch enforcement")],
+}
+
+
+def ev(**over):
+    pr = copy.deepcopy(BASE)
+    pr.update(over)
+    return mg.evaluate(pr)
+
+
+def test_clean_pr_is_admitted():
+    assert ev()["outcome"] == "ADMIT"
+
+
+def test_stale_check_is_not_a_pass():
+    r = ev(checks=[{**c, "head_sha": "b" * 40} for c in BASE["checks"]])
+    assert r["outcome"] == "DENY" and "NO_CHECKS_ON_EXACT_HEAD" in r["reasons"]
+
+
+def test_failing_check_denies_even_next_to_a_green_one():
+    r = ev(checks=BASE["checks"] + [{"name": "lint", "head_sha": H, "conclusion": "failure"}])
+    assert r["outcome"] == "DENY" and "CHECK_NOT_PASSING:lint:failure" in r["reasons"]
+
+
+def test_head_moved_denies():
+    assert "HEAD_MOVED_SINCE_SNAPSHOT" in ev(live_head_sha="c" * 40)["reasons"]
+
+
+def test_unknowns_fail_closed():
+    for key in ("draft", "mergeable", "unresolved_threads"):
+        r = ev(**{key: None})
+        assert r["outcome"] == "DENY", key
+
+
+def test_never_merge_lane_and_frozen_paths():
+    assert ev(repo="Aegis-Omega/formal-conjectures", number=92)["outcome"] == "DENY"
+    r = ev(files=["sovereign-omega-v2/python/gate.py"])
+    assert r["outcome"] == "DENY" and r["reasons"][0].startswith("FROZEN_PATH")
+
+
+def test_authority_surfaces_need_the_operator_not_a_keyword():
+    for path in (".github/workflows/ci.yml", "supabase/migrations/001.sql", "AGENTS.md",
+                 "harness/policies/merge-policy.v1.json", "packages/shared/lib/access.ts"):
+        r = ev(files=["docs/a.md", path])
+        assert r["outcome"] == "NEEDS_OPERATOR", path
+
+
+def test_required_check_missing_denies():
+    r = ev(checks=BASE["checks"][:3])
+    assert r["outcome"] == "DENY" and "REQUIRED_CHECK_MISSING:Main branch enforcement" in r["reasons"]
+
+
+def test_deny_beats_needs_operator():
+    r = ev(files=[".github/workflows/ci.yml"], draft=True)
+    assert r["outcome"] == "DENY"
+
+
+def test_cli_exit_codes():
+    def run(snap):
+        return subprocess.run([sys.executable, str(Path(mg.__file__))], input=json.dumps(snap),
+                              capture_output=True, text=True).returncode
+    assert run(BASE) == 0
+    assert run({**BASE, "files": ["AGENTS.md"]}) == 10
+    assert run({**BASE, "draft": True}) == 11
+    assert subprocess.run([sys.executable, str(Path(mg.__file__))], input="not json",
+                          capture_output=True, text=True).returncode == 2
+
+
+def test_gate_cannot_admit_a_change_to_itself():
+    for f in ("scripts/merge_gate.py", "harness/policies/merge-policy.v1.json", ".claude/settings.json"):
+        r = ev(files=["docs/notes.md", f])
+        assert r["outcome"] == "NEEDS_OPERATOR" and f"OPERATOR_SURFACE:{f}" in r["reasons"]
+
+
+def test_snapshot_reads_every_page_of_check_runs(monkeypatch):
+    calls = []
+
+    def fake(*args):
+        calls.append(args)
+        url = args[-1]
+        if url.endswith("/files?per_page=100"):
+            return [[{"filename": "docs/a.md"}], [{"filename": "docs/b.md"}]]
+        if "/check-runs" in url:
+            run = {"name": "lint", "head_sha": H, "conclusion": "failure"}
+            ok = {"name": "x", "head_sha": H, "conclusion": "success"}
+            return [{"total_count": 31, "check_runs": [ok] * 30}, {"total_count": 31, "check_runs": [run]}]
+        if url.endswith("/pulls/7"):
+            return {"base": {"ref": "main"}, "draft": False, "head": {"sha": H}, "mergeable": True}
+        raise RuntimeError("no threads in this test")
+
+    monkeypatch.setattr(mg, "_gh", fake)
+    snap = mg.snapshot_from_gh("Aegis-Omega/AEGIS-OMEGA", 7)
+    assert snap["files"] == ["docs/a.md", "docs/b.md"] and len(snap["checks"]) == 31
+    assert "CHECK_NOT_PASSING:lint:failure" in mg.evaluate(snap)["reasons"]

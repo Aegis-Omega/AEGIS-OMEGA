@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Merge gate: decides who may merge a pull request, from evidence.
+
+Replaces the keyword veto ("merge only on an explicit phrase") with a rule that
+can be checked by a machine and re-run by anyone:
+
+  ADMIT           an agent may merge. Every condition below holds on the exact head.
+  NEEDS_OPERATOR  evidence is fine but the change touches an authority, deploy,
+                  payment or policy surface (operator_paths). Stop and report once.
+  DENY            do not merge. Reasons say why.
+
+Conditions for ADMIT (all on the same head SHA, re-resolved just before merging):
+  not draft · targets the protected base · mergeable · no unresolved review threads
+  · not in never_merge · touches no frozen path · at least `min_fresh_checks` check
+  runs on the exact head, all successful, every required check present.
+A check run for a different head is STALE and is ignored, never counted as a pass.
+
+The gate only decides. It does not merge, and GitHub branch protection still applies.
+
+  merge_gate.py < snapshot.json          evaluate a snapshot
+  merge_gate.py --pr OWNER/REPO#N        build the snapshot with `gh`, then evaluate
+Exit codes: 0 ADMIT, 10 NEEDS_OPERATOR, 11 DENY, 2 unusable input.
+"""
+from __future__ import annotations
+
+import fnmatch
+import hashlib
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Mapping, Optional
+
+ROOT = Path(__file__).resolve().parents[1]
+POLICY_PATH = ROOT / "harness" / "policies" / "merge-policy.v1.json"
+GIT_SHA = re.compile(r"^[0-9a-f]{40}$")
+PASSING = {"success", "neutral", "skipped"}
+
+
+def load_policy(path: Path = POLICY_PATH) -> dict:
+    return json.loads(path.read_text())
+
+
+def policy_digest(policy: Mapping[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(policy, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _matches(path: str, patterns: list[str]) -> bool:
+    return any(fnmatch.fnmatchcase(path, p) for p in patterns)
+
+
+def evaluate(pr: Mapping[str, Any], policy: Optional[Mapping[str, Any]] = None) -> dict:
+    policy = policy or load_policy()
+    deny: list[str] = []
+    operator: list[str] = []
+
+    head = pr.get("head_sha")
+    if not (isinstance(head, str) and GIT_SHA.match(head)):
+        return _result("DENY", ["HEAD_SHA_MISSING"], pr, policy)
+    if pr.get("live_head_sha") != head:
+        deny.append("HEAD_MOVED_SINCE_SNAPSHOT")
+
+    for rule in policy["never_merge"]:
+        if pr.get("repo") == rule["repo"] and pr.get("number") == rule["number"]:
+            deny.append("NEVER_MERGE_LANE:" + rule["reason"])
+    if pr.get("draft") is not False:
+        deny.append("DRAFT_OR_UNKNOWN")
+    if pr.get("base") != policy["protected_base"]:
+        deny.append("BASE_IS_NOT_PROTECTED_BASE")
+    if pr.get("mergeable") is not True:
+        deny.append("NOT_MERGEABLE_OR_UNKNOWN")
+    threads = pr.get("unresolved_threads")
+    if not (isinstance(threads, int) and not isinstance(threads, bool)):
+        deny.append("REVIEW_THREADS_UNKNOWN")
+    elif threads > 0:
+        deny.append(f"UNRESOLVED_REVIEW_THREADS:{threads}")
+
+    files = pr.get("files")
+    if not isinstance(files, list) or not files:
+        deny.append("FILE_LIST_MISSING")
+        files = []
+    for f in files:
+        if _matches(f, policy["frozen_paths"]):
+            deny.append(f"FROZEN_PATH:{f}")
+        elif _matches(f, policy["operator_paths"]):
+            operator.append(f"OPERATOR_SURFACE:{f}")
+
+    checks = [c for c in pr.get("checks") or [] if isinstance(c, dict)]
+    fresh = [c for c in checks if c.get("head_sha") == head]
+    if len(checks) != len(fresh):
+        deny_note = f"STALE_CHECKS_IGNORED:{len(checks) - len(fresh)}"
+    else:
+        deny_note = ""
+    if len(fresh) < policy["min_fresh_checks"]:
+        deny.append("NO_CHECKS_ON_EXACT_HEAD")
+    for c in fresh:
+        if c.get("conclusion") not in PASSING:
+            deny.append(f"CHECK_NOT_PASSING:{c.get('name')}:{c.get('conclusion')}")
+    names = {c.get("name") for c in fresh if c.get("conclusion") in PASSING}
+    for need in policy["required_checks"]:
+        if need not in names:
+            deny.append(f"REQUIRED_CHECK_MISSING:{need}")
+
+    outcome = "DENY" if deny else ("NEEDS_OPERATOR" if operator else "ADMIT")
+    reasons = deny + operator + ([deny_note] if deny_note else [])
+    return _result(outcome, reasons, pr, policy)
+
+
+def _result(outcome: str, reasons: list[str], pr: Mapping[str, Any], policy: Mapping[str, Any]) -> dict:
+    return {"schema": "AEGIS_MERGE_GATE_V1", "outcome": outcome, "reasons": reasons,
+            "repo": pr.get("repo"), "number": pr.get("number"), "head_sha": pr.get("head_sha"),
+            "policy_digest": policy_digest(policy)}
+
+
+def _gh(*args: str) -> Any:
+    out = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=60)
+    if out.returncode != 0:
+        raise RuntimeError(out.stderr.strip()[:300])
+    return json.loads(out.stdout)
+
+
+def snapshot_from_gh(repo: str, number: int) -> dict:
+    """Build a snapshot with the gh CLI. Anything gh cannot supply stays None, which the gate denies."""
+    pr = _gh("api", f"repos/{repo}/pulls/{number}")
+    head = pr["head"]["sha"]
+    # Every page: an unread page could hide a failing check run or an operator path.
+    pages = _gh("api", "--paginate", "--slurp", f"repos/{repo}/pulls/{number}/files?per_page=100")
+    files = [f["filename"] for page in pages for f in page]
+    pages = _gh("api", "--paginate", "--slurp", f"repos/{repo}/commits/{head}/check-runs?per_page=100")
+    runs = [r for page in pages for r in page["check_runs"]]
+    if len(runs) != pages[0]["total_count"]:
+        raise RuntimeError(f"check runs incomplete: {len(runs)} of {pages[0]['total_count']}")
+    live = _gh("api", f"repos/{repo}/pulls/{number}")["head"]["sha"]
+    threads: Optional[int] = None
+    try:
+        owner, name = repo.split("/")
+        q = ("query($o:String!,$n:String!,$p:Int!){repository(owner:$o,name:$n){pullRequest(number:$p)"
+             "{reviewThreads(first:100){nodes{isResolved}}}}}")
+        data = _gh("api", "graphql", "-f", f"query={q}", "-F", f"o={owner}", "-F", f"n={name}", "-F", f"p={number}")
+        nodes = data["data"]["repository"]["pullRequest"]["reviewThreads"]["nodes"]
+        threads = sum(1 for n in nodes if not n["isResolved"])
+    except Exception:  # noqa: BLE001 - unknown stays None and is denied
+        try:  # REST mirror of review threads where GraphQL is refused (Claude Code cloud sessions)
+            data = _gh("api", f"repos/{repo}/pulls/{number}/ccr/review_threads")
+            nodes = data.get("review_threads", data) if isinstance(data, dict) else data
+            threads = sum(1 for n in nodes if not (n.get("resolved") or n.get("isResolved")))
+        except Exception:  # noqa: BLE001
+            pass
+    return {"repo": repo, "number": number, "base": pr["base"]["ref"], "draft": pr["draft"],
+            "head_sha": head, "live_head_sha": live, "mergeable": pr.get("mergeable"),
+            "unresolved_threads": threads, "files": files,
+            "checks": [{"name": r["name"], "head_sha": r["head_sha"], "conclusion": r["conclusion"]} for r in runs]}
+
+
+def main(argv: list[str]) -> int:
+    try:
+        if len(argv) == 3 and argv[1] == "--pr":
+            m = re.fullmatch(r"([\w.-]+/[\w.-]+)#(\d+)", argv[2])
+            if not m:
+                raise ValueError("expected OWNER/REPO#N")
+            snap = snapshot_from_gh(m.group(1), int(m.group(2)))
+        elif len(argv) == 1:
+            snap = json.load(sys.stdin)
+        else:
+            raise ValueError("usage: merge_gate.py [--pr OWNER/REPO#N] < snapshot.json")
+        result = evaluate(snap)
+    except (ValueError, RuntimeError, KeyError, json.JSONDecodeError) as exc:
+        print(json.dumps({"error": str(exc)}), file=sys.stderr)
+        return 2
+    print(json.dumps(result, sort_keys=True))
+    return {"ADMIT": 0, "NEEDS_OPERATOR": 10, "DENY": 11}[result["outcome"]]
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

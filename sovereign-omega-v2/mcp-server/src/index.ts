@@ -177,6 +177,36 @@ server.tool(
   },
 )
 
+// Delta packets: evidence-bound hand-off records between assistants. Both tools are
+// pure (no bridge, no files, no effects), so they need no authority decision.
+function deltaCli(command: 'verify' | 'reconcile', input: unknown): unknown {
+  const python = process.env['AEGIS_PYTHON'] ?? 'python3'
+  const result = spawnSync(python, [join(repoRoot(), 'scripts', 'delta-packet.py'), command], {
+    cwd: repoRoot(), input: JSON.stringify(input), encoding: 'utf8', timeout: 15_000, maxBuffer: 1_048_576,
+  })
+  if (!result.stdout) return { error: 'DELTA_CLI_UNAVAILABLE', detail: result.stderr?.slice(0, 300) ?? '' }
+  try { return JSON.parse(result.stdout) } catch { return { error: 'DELTA_CLI_MALFORMED' } }
+}
+
+const deltaInput = {
+  packets: z.array(z.record(z.string(), z.unknown())).min(1).max(64),
+  anchor: z.string().length(64).optional(),
+}
+
+server.tool(
+  'aegis_delta_verify',
+  'Verify a chain of delta packets: schema, hash chain, exact-head evidence binding, evidence kinds never promoted. Read-only.',
+  deltaInput,
+  async ({ packets, anchor }) => text(deltaCli('verify', anchor ? { packets, anchor } : { packets })),
+)
+
+server.tool(
+  'aegis_delta_reconcile',
+  'Reconcile claims across assistants. Invalid packets are rejected; disagreement is reported as CONFLICT, never voted away. Read-only.',
+  deltaInput,
+  async ({ packets, anchor }) => text(deltaCli('reconcile', anchor ? { packets, anchor } : { packets })),
+)
+
 function jsonResource(uri: URL, value: unknown): { contents: Array<{ uri: string; mimeType: string; text: string }> } {
   return { contents: [{ uri: uri.href, mimeType: 'application/json', text: JSON.stringify(value, null, 2) }] }
 }
