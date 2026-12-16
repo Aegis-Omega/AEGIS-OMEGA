@@ -20,7 +20,9 @@ The gate only decides. It does not merge, and GitHub branch protection still app
   merge_gate.py < snapshot.json          evaluate a snapshot
   merge_gate.py --pr OWNER/REPO#N        build the snapshot with `gh`, then evaluate against the
                                          policy on the PR's base commit
-Run it from a checkout of the protected base, never from the PR's own head.
+With --pr the policy and this evaluator are both taken from the PR's base commit: when the local copy
+differs from the base's, the base's copy runs instead; with no gate on the base, ADMIT becomes
+NEEDS_OPERATOR.
 Exit codes: 0 ADMIT, 10 NEEDS_OPERATOR, 11 DENY, 2 unusable input.
 """
 from __future__ import annotations
@@ -29,9 +31,11 @@ import base64
 import fnmatch
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Mapping, Optional
 
@@ -181,6 +185,28 @@ def policy_from_base(repo: str, base_sha: str) -> dict:
     return json.loads(base64.b64decode(blob["content"]))
 
 
+def evaluator_from_base(repo: str, base_sha: str) -> Optional[bytes]:
+    """This script as it stands on the PR's base commit, or None when the base has no gate yet."""
+    if not GIT_SHA.match(base_sha):
+        raise RuntimeError("base sha missing")
+    try:
+        blob = _gh("api", f"repos/{repo}/contents/scripts/merge_gate.py?ref={base_sha}")
+    except RuntimeError as exc:
+        if "404" in str(exc) or "Not Found" in str(exc):
+            return None
+        raise
+    return base64.b64decode(blob["content"])
+
+
+def run_base_evaluator(code: bytes, argv: list[str]) -> int:
+    """Run the base commit's gate instead of this copy: a PR cannot change the code that judges it."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "merge_gate.py"
+        path.write_bytes(code)
+        env = dict(os.environ, AEGIS_MERGE_GATE_FROM_BASE="1")
+        return subprocess.run([sys.executable, "-I", str(path), *argv[1:]], env=env).returncode
+
+
 def main(argv: list[str]) -> int:
     try:
         if len(argv) == 3 and argv[1] == "--pr":
@@ -188,7 +214,17 @@ def main(argv: list[str]) -> int:
             if not m:
                 raise ValueError("expected OWNER/REPO#N")
             snap = snapshot_from_gh(m.group(1), int(m.group(2)))
+            base_code = evaluator_from_base(snap["repo"], snap["base_sha"])
+            own_code = Path(__file__).read_bytes()
+            if base_code is not None and base_code != own_code:
+                if os.environ.get("AEGIS_MERGE_GATE_FROM_BASE"):
+                    raise RuntimeError("base evaluator differs from itself")
+                return run_base_evaluator(base_code, argv)
             result = evaluate(snap, policy_from_base(snap["repo"], snap["base_sha"]))
+            if base_code is None and result["outcome"] == "ADMIT":
+                # No gate on the base to check this copy against: the operator decides.
+                result = _result("NEEDS_OPERATOR", result["reasons"] + ["EVALUATOR_NOT_ON_BASE"], snap,
+                                 policy_from_base(snap["repo"], snap["base_sha"]))
         elif len(argv) == 1:
             result = evaluate(json.load(sys.stdin))
         else:

@@ -265,3 +265,68 @@ def test_policy_is_read_from_the_base_commit(monkeypatch):
     monkeypatch.setattr(mg, "_gh", fake)
     assert mg.policy_from_base("Aegis-Omega/AEGIS-OMEGA", "b" * 40)["operator_paths"] == []
     assert seen == ["repos/Aegis-Omega/AEGIS-OMEGA/contents/harness/policies/merge-policy.v1.json?ref=" + "b" * 40]
+
+
+def test_service_tool_boundary_needs_the_operator():
+    """Code in the public service image that runs processes or dispatches model tool calls holds secrets."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    spawn = re.compile(r"\bsubprocess\b|create_subprocess_|\bos\.(system|exec\w*|spawn\w*)\b|\b(exec|eval)\(")
+    tool_dispatch = re.compile(r"^\s*from\s+agents\.tools\s+import\b|^\s*import\s+agents\.tools\b", re.M)
+    boundary = {"vertex/serve.py"}
+    for top in ("agents", "vertex"):
+        for f in (root / top).rglob("*.py"):
+            rel = f.relative_to(root).as_posix()
+            if "/tests/" in rel or f.name.startswith("test_"):
+                continue
+            text = f.read_text(errors="ignore")
+            if spawn.search(text) or tool_dispatch.search(text):
+                boundary.add(rel)
+    assert {"agents/tools.py", "agents/tool_runner.py"} <= boundary
+    loose = sorted(b for b in boundary if ev(files=[b])["outcome"] != "NEEDS_OPERATOR")
+    assert loose == []
+
+
+def _pr_mode(monkeypatch, base_gate):
+    """Wire --pr mode to a fake gh: a clean PR whose base carries `base_gate` (None = no gate on base)."""
+    import base64
+    snap = copy.deepcopy(BASE)
+    snap["base_sha"] = "b" * 40
+    monkeypatch.setattr(mg, "snapshot_from_gh", lambda repo, n: snap)
+    policy = base64.b64encode(json.dumps(mg.load_policy()).encode()).decode()
+
+    def fake(*args):
+        if "merge_gate.py" in args[-1]:
+            if base_gate is None:
+                raise RuntimeError("HTTP 404: Not Found")
+            return {"content": base64.b64encode(base_gate).decode()}
+        return {"content": policy}
+    monkeypatch.setattr(mg, "_gh", fake)
+    ran = []
+    monkeypatch.setattr(mg, "run_base_evaluator", lambda code, argv: ran.append(code) or 0)
+    return ran
+
+
+def test_pr_mode_runs_the_base_evaluator_not_the_local_copy(monkeypatch, capsys):
+    base_gate = b"# the base commit's gate\n"
+    ran = _pr_mode(monkeypatch, base_gate)
+    assert mg.main(["merge_gate.py", "--pr", "Aegis-Omega/AEGIS-OMEGA#7"]) == 0
+    assert ran == [base_gate] and capsys.readouterr().out == ""
+
+
+def test_pr_mode_evaluates_locally_only_when_identical_to_base(monkeypatch, capsys):
+    ran = _pr_mode(monkeypatch, Path(mg.__file__).read_bytes())
+    assert mg.main(["merge_gate.py", "--pr", "Aegis-Omega/AEGIS-OMEGA#7"]) == 0
+    assert ran == [] and json.loads(capsys.readouterr().out)["outcome"] == "ADMIT"
+
+
+def test_pr_mode_without_a_gate_on_base_cannot_admit(monkeypatch, capsys):
+    ran = _pr_mode(monkeypatch, None)
+    assert mg.main(["merge_gate.py", "--pr", "Aegis-Omega/AEGIS-OMEGA#7"]) == 10
+    out = json.loads(capsys.readouterr().out)
+    assert ran == [] and out["outcome"] == "NEEDS_OPERATOR" and "EVALUATOR_NOT_ON_BASE" in out["reasons"]
+
+
+def test_base_evaluator_really_replaces_the_local_copy(tmp_path):
+    stub = b"import sys\nprint('BASE', sys.argv[1:])\nraise SystemExit(11)\n"
+    assert mg.run_base_evaluator(stub, ["merge_gate.py", "--pr", "o/r#1"]) == 11
