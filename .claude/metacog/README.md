@@ -16,19 +16,18 @@ only ran inside the test suite. This runs in the harness, continuously.
 | File | Tracked? | Role |
 |------|----------|------|
 | `chain.mjs` | yes | The engine — `observe` / `certify` / `seal` / `tail`. Dependency-free (node:crypto + node:fs). No wall-clock in any hash input. |
-| `chain.jsonl` | **gitignored** | The live, per-container fine-grained loop. Every prompt → `SENSATION`; every Write/Edit → `AUTOPOIETIC_PRODUCTION`; session end → `AUTOPOIETIC_CLOSURE`. Ephemeral; reclaimed with the container. |
+| `chain.jsonl` | **gitignored** | The live, per-container fine-grained loop. Every Bash/Write/Edit call → one `EXECUTIVE` audit entry. Ephemeral; reclaimed with the container. |
 | `seals.jsonl` | yes | The durable cross-session chain. One hash-linked seal per session (`seal_hash = SHA-256(canon(terminal_hash ‖ entry_count ‖ is_valid ‖ prev_seal_hash ‖ seq))`). This is the temporal mass that survives container reclaim and is committed to git. |
 
 ## Wiring (all in `.claude/settings.json`)
 
 ```
-UserPromptSubmit → hooks/user-prompt-intake.sh   → observe SENSATION + inject live certify() into context
-PostToolUse      → hooks/post-write.sh            → observe AUTOPOIETIC_PRODUCTION (the file just produced)
-Stop             → hooks/stop-constitutional-seal → observe AUTOPOIETIC_CLOSURE (turn boundary; live chain only)
+PostToolUse      → hooks/audit-log.py        → observe EXECUTIVE (tool, ok, target; secrets masked)
+SessionStart     → hooks/session-context.sh  → certify() verdict into the session context
 ```
 
-**Sealing is deliberate, not per-turn.** `Stop` fires on every turn-end, so it only
-appends a lightweight closure observation to the gitignored live chain. The durable
+**Sealing is deliberate, not per-turn.** Hooks only append audit entries to the
+gitignored live chain. The durable
 cross-session seal — the one tracked in `seals.jsonl` — is a conscious session-close
 act, run by the `evening-seal` ritual or by hand:
 
@@ -107,7 +106,7 @@ under 1/φ — authority restored.
 
 ```bash
 node .claude/metacog/martingale.mjs status   # full certificate
-node .claude/metacog/martingale.mjs gate      # exit 0 anchored, exit 2 suspended (used by pre-commit-gate.sh)
+node .claude/metacog/martingale.mjs gate      # exit 0 anchored, exit 2 suspended 
 ```
 
 ## Replay-verification sovereignty — `replay.mjs`
@@ -130,7 +129,7 @@ determinism) enacts the "cross-platform deterministic replay" hard problem at ha
 
 ```bash
 node .claude/metacog/replay.mjs verify   # {"replays":true,"replay_deterministic":true,...}
-node .claude/metacog/replay.mjs gate     # exit 0 verified, exit 2 diverged (used by pre-commit-gate.sh)
+node .claude/metacog/replay.mjs gate     # exit 0 verified, exit 2 diverged 
 ```
 
 ## Agent-mesh verdict ledger — `agent-mesh.mjs`
