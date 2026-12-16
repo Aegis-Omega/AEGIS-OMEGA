@@ -12,6 +12,12 @@ older docs; when a doc disagrees with the code, the code wins.
   that is his.
 - Decide what is needed yourself and aim for the best possible result, without inflating
   claims: evidence kinds are never promoted.
+- Agents lead all technical work. Steps the work needs (fixes, tests, commits and pushes to
+  the agent's own branch, opening PRs, answering and resolving review threads, following CI)
+  need no approval. The operator decides only what `merge_gate.py` returns as `NEEDS_OPERATOR`
+  and what the web UI alone can do (below).
+- Keep this page current: when the working model, a tool path or a blocker changes, update it
+  in the same PR as the change.
 
 ## Where the work is
 
@@ -42,8 +48,9 @@ for d in "${CLAUDE_PROJECT_DIR:-}" "$PWD" /home/user/AEGIS-OMEGA /workspace/AEGI
   PR's current exact head. `ADMIT`: an agent may merge. `NEEDS_OPERATOR` (workflows, migrations, payment,
   policy or authority files): stop, say so once. `DENY`: do not merge. The RH lab PR is `never_merge`.
   The repository ruleset and its required checks still apply.
-- In Claude Code the authority guard (`scripts/claude-authority-guard.py`) blocks pushes
-  from the shell; push through the GitHub MCP (`push_files`) to a non-main branch.
+- In Claude Code cloud sessions the GitHub MCP server is retired and GraphQL is refused: push
+  with `git push` to a non-main branch and use `gh api` REST (`.../pulls/{n}/ccr/...` for review
+  threads). The authority guard (`scripts/claude-authority-guard.py`) still blocks `main`.
 - Frozen: `sovereign-omega-v2/python/gate.py`, `dna.py`, `router.py`. Never commit `.env`
   files or secrets.
 - Gate before a commit that touches TypeScript:
@@ -78,4 +85,6 @@ with the exact place, and continue with everything else.
 #735 verify residual billing status (not a universal CI blocker) · #737 PR triage
 (use current issue and source, not historical queue counts) · #741 this page and
 a short CLAUDE.md · #742 preserve and index proof/ and research/ lanes before
-any move · RH lab queue in HANDOFF.md.
+any move · RH lab queue in HANDOFF.md · required check `scan-pr / osv-scan` never starts
+(OSV-Scanner `startup_failure` in 99 of the last 100 runs on the `@v2.3.8` tag; the one success
+used a full commit SHA), so no PR can satisfy the ruleset until the workflow is SHA-pinned.
