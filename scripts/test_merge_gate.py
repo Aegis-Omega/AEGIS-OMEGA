@@ -216,6 +216,21 @@ def test_every_script_a_workflow_runs_needs_the_operator():
     assert loose == []
 
 
+def test_every_caller_of_the_authority_client_needs_the_operator():
+    import re
+    root = Path(__file__).resolve().parent.parent
+    callers = {"harness/sdk/authority_client.py", "harness/sdk/skill_authority.py"}
+    for f in root.rglob("*.py"):
+        rel = f.relative_to(root).as_posix()
+        if "/tests/" in rel or f.name.startswith("test_") or "node_modules" in rel:
+            continue
+        if re.search(r"^\s*(from|import)\s+harness\.sdk\.authority_client\b", f.read_text(errors="ignore"), re.M):
+            callers.add(rel)
+    assert "agents/coordinator.py" in callers
+    loose = sorted(c for c in callers if ev(files=[c])["outcome"] != "NEEDS_OPERATOR")
+    assert loose == []
+
+
 def test_repository_enforcement_policy_needs_the_operator():
     assert ev(files=["security/repository-enforcement-policy.json"])["outcome"] == "NEEDS_OPERATOR"
 
