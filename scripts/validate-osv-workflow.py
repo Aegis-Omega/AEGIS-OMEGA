@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static startup validator for the pinned AEGIS OSV reusable workflow."""
+"""Static startup validator for the AEGIS OSV workflow and its local reusable scan."""
 from __future__ import annotations
 
 import argparse
@@ -13,10 +13,11 @@ from typing import Any
 import yaml
 
 RECEIPT_KIND = "AEGIS_OSV_WORKFLOW_STARTUP_RECEIPT_V1"
-EXPECTED_REFS = {
-    "scan-scheduled": "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.3.8",
-    "scan-pr": "google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.3.8",
-}
+LOCAL_REF = "./.github/workflows/osv-scan-local.yml"
+EXPECTED_REFS = {"scan-scheduled": LOCAL_REF, "scan-pr": LOCAL_REF}
+EXPECTED_MODES = {"scan-scheduled": "full", "scan-pr": "pr"}
+# The organization's allowed-actions policy stops third-party actions at startup.
+ALLOWED_USES = re.compile(r"^(actions|github)/[\w.-]+(/[\w./-]+)?@[\w.-]+$")
 
 
 def canonical_bytes(value: Any) -> bytes:
@@ -64,11 +65,10 @@ def validate(path: Path) -> dict[str, Any]:
                 violations.append(
                     f"{job_name} reusable workflow ref mismatch: expected {expected_ref}, got {actual_ref}"
                 )
-            if not isinstance(actual_ref, str) or not re.search(r"@v\d+\.\d+\.\d+$", actual_ref):
-                violations.append(f"{job_name} reusable workflow must use an exact semantic version")
-            scan_args = job.get("with", {}).get("scan-args") if isinstance(job.get("with"), dict) else None
-            if not isinstance(scan_args, str) or "-r" not in scan_args or "--skip-git" not in scan_args:
-                violations.append(f"{job_name} scan-args must include -r and --skip-git")
+            mode = job.get("with", {}).get("mode") if isinstance(job.get("with"), dict) else None
+            if mode != EXPECTED_MODES[job_name]:
+                violations.append(f"{job_name} must pass mode {EXPECTED_MODES[job_name]}")
+        violations.extend(_validate_local(path.parent / "osv-scan-local.yml"))
     except Exception as exc:
         violations.append(f"workflow parse failure: {type(exc).__name__}: {exc}")
 
@@ -86,6 +86,30 @@ def validate(path: Path) -> dict[str, Any]:
         canonical_bytes({"domain": RECEIPT_KIND, "receipt": body})
     ).hexdigest()
     return body
+
+
+def _validate_local(path: Path) -> list[str]:
+    if not path.is_file():
+        return [f"missing local scan workflow: {path.as_posix()}"]
+    text = path.read_text(encoding="utf-8")
+    parsed = yaml.load(text, Loader=yaml.BaseLoader)
+    out: list[str] = []
+    env = parsed.get("env") if isinstance(parsed, dict) else None
+    if not (isinstance(env, dict) and re.fullmatch(r"v\d+\.\d+\.\d+", env.get("OSV_VERSION", ""))
+            and re.fullmatch(r"[0-9a-f]{64}", env.get("OSV_SHA256", ""))):
+        out.append("local scan must pin OSV_VERSION and OSV_SHA256")
+    if "sha256sum -c" not in text:
+        out.append("local scan must check the binary's SHA-256")
+    jobs = parsed.get("jobs") if isinstance(parsed, dict) else None
+    if not (isinstance(jobs, dict) and "osv-scan" in jobs):
+        out.append("local scan must define job osv-scan (required context scan-pr / osv-scan)")
+        jobs = {}
+    for job in jobs.values():
+        for step in (job.get("steps") or []) if isinstance(job, dict) else []:
+            uses = step.get("uses") if isinstance(step, dict) else None
+            if uses is not None and not ALLOWED_USES.match(uses):
+                out.append(f"local scan uses a third-party action: {uses}")
+    return out
 
 
 def main() -> int:
