@@ -231,6 +231,25 @@ def test_every_caller_of_the_authority_client_needs_the_operator():
     assert loose == []
 
 
+def test_every_script_the_deploy_runbooks_run_needs_the_operator():
+    import re
+    root = Path(__file__).resolve().parent.parent
+    refs = set()
+    for doc in ("DEPLOY.md", "SECURITY.md"):
+        refs |= set(re.findall(r"scripts/[A-Za-z0-9_./-]+\.(?:sh|py|mjs|js|ts)", (root / doc).read_text()))
+    deploy_cli = re.compile(r"^(?!\s*(#|echo\b)).*\b(vercel\b.*--prod|wrangler\s+(deploy|publish)|gcloud\s+.*\bdeploy\b)", re.M)
+    for f in (root / "scripts").glob("*.sh"):
+        if deploy_cli.search(f.read_text(errors="ignore")):
+            refs.add(f.relative_to(root).as_posix())
+    assert {"scripts/deploy-products.sh", "scripts/prepare-deployment.sh"} <= refs
+    loose = sorted(r for r in refs if ev(files=[r])["outcome"] != "NEEDS_OPERATOR")
+    assert loose == []
+
+
+def test_retired_domain_guard_needs_the_operator():
+    assert ev(files=["scripts/wire-custom-domain.sh"])["outcome"] == "NEEDS_OPERATOR"
+
+
 def test_repository_enforcement_policy_needs_the_operator():
     assert ev(files=["security/repository-enforcement-policy.json"])["outcome"] == "NEEDS_OPERATOR"
 

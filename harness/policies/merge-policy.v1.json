@@ -62,6 +62,9 @@
     "scripts/verify-hashes.mjs",
     "scripts/verify_body_head_binding.py",
     "security/*",
+    "scripts/deploy-products.sh",
+    "scripts/prepare-deployment.sh",
+    "scripts/wire-custom-domain.sh",
     "scripts/merge_gate.py",
     "scripts/test_merge_gate.py"
   ],
