@@ -721,3 +721,37 @@ def test_a_push_while_threads_are_read_is_seen(monkeypatch):
     assert snap["head_sha"] == H and snap["live_head_sha"] == "c" * 40
     r = mg.evaluate(snap)
     assert r["outcome"] == "DENY" and "HEAD_MOVED_SINCE_SNAPSHOT" in r["reasons"]
+
+
+def _ci_python_script_dirs(root):
+    """Directories holding a Python script that a workflow step runs: Python puts that directory first on sys.path."""
+    import os
+    import re
+    import yaml
+    dirs = set()
+    for wf in sorted((root / ".github/workflows").glob("*.y*ml")):
+        for job in (yaml.safe_load(wf.read_text()).get("jobs") or {}).values():
+            jwd = ((job.get("defaults") or {}).get("run") or {}).get("working-directory", "")
+            for step in job.get("steps") or []:
+                wd = step.get("working-directory", jwd) or ""
+                for line in re.split(r"\n|&&|;", step.get("run") or ""):
+                    cd = re.match(r"\s*cd\s+\"?([\w./${}-]+)", line)
+                    if cd:
+                        wd = os.path.normpath(os.path.join(wd, cd.group(1)))
+                    for script in re.findall(r"python3?(?:\s+-[A-Za-z]+)*\s+\"?([\w./-]+\.py)", line):
+                        d = os.path.dirname(os.path.normpath(os.path.join(wd, script)))
+                        # head/ and trusted-source/ are checkouts of this repository at other refs.
+                        dirs.add(re.sub(r"^(head|trusted-source)/", "", d))
+    return dirs
+
+
+def test_no_module_can_shadow_an_import_of_a_script_ci_runs():
+    """A PR adding scripts/json.py runs inside every CI job that executes a script from scripts/."""
+    root = Path(__file__).resolve().parent.parent
+    tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    dirs = _ci_python_script_dirs(root)
+    assert {"scripts", "verifiable", "genomics"} <= dirs and "" not in dirs
+    probes = [f"{d}/{n}" for d in sorted(dirs) for n in ("json.py", "json/__init__.py", "yaml.cpython-312-x86_64-linux-gnu.so", "os.pyc")]
+    probes += [t for t in tracked if t.endswith(".py") and any(t.startswith(d + "/") for d in dirs)]
+    loose = sorted(p for p in probes if ev(files=[p])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
+    assert loose == []
