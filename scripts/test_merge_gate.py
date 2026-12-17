@@ -676,3 +676,16 @@ def test_every_project_mcp_server_launch_chain_needs_the_operator():
     assert "sovereign-omega-v2/mcp-server/package.json" in chain
     loose = sorted(t for t in chain if ev(files=[t])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
     assert loose == []
+
+
+def test_every_agent_instruction_file_at_any_depth_needs_the_operator():
+    """Agents read AGENTS.md / CLAUDE.md (and peers) from every directory they work in, not just the root."""
+    root = Path(__file__).resolve().parent.parent
+    tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    names = {"AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "GEMINI.md", ".cursorrules", ".clinerules", ".windsurfrules"}
+    found = [t for t in tracked if t.rsplit("/", 1)[-1] in names]
+    assert "sovereign-omega-v2/AGENTS.md" in found
+    probes = found + [f"{d}{n}" for d in ("", "hub/", "aegis-cl-psi/src/") for n in sorted(names)]
+    probes.append(".github/copilot-instructions.md")
+    loose = sorted(t for t in probes if ev(files=[t])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
+    assert loose == []
