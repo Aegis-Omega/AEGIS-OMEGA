@@ -160,7 +160,6 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
     runs = [r for page in pages for r in page["check_runs"]]
     if len(runs) != pages[0]["total_count"]:
         raise RuntimeError(f"check runs incomplete: {len(runs)} of {pages[0]['total_count']}")
-    live = _gh("api", f"repos/{repo}/pulls/{number}")["head"]["sha"]
     threads: Optional[int] = None
     try:
         owner, name = repo.split("/")
@@ -184,6 +183,9 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
             threads = sum(1 for n in nodes if not (n.get("resolved") or n.get("isResolved")))
         except Exception:  # noqa: BLE001
             pass
+    # Read the head last, after every piece of evidence: a push while threads or checks were read
+    # leaves live_head_sha != head_sha, which the gate denies.
+    live = _gh("api", f"repos/{repo}/pulls/{number}")["head"]["sha"]
     return {"repo": pr["base"]["repo"]["full_name"], "number": number, "base": pr["base"]["ref"], "draft": pr["draft"],
             "head_sha": head, "base_sha": pr["base"]["sha"], "live_head_sha": live, "mergeable": pr.get("mergeable"),
             "unresolved_threads": threads, "files": files,

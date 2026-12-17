@@ -701,3 +701,23 @@ def test_a_required_check_counts_only_from_its_pinned_publisher():
     root = Path(__file__).resolve().parent.parent
     enforced = json.loads((root / "security/repository-enforcement-policy.json").read_text())["policy"]
     assert mg.load_policy()["required_check_app_id"] == enforced["required_status_check_integration_id"]
+
+
+def test_a_push_while_threads_are_read_is_seen(monkeypatch):
+    """The live head is read after every piece of evidence, so a push during the thread read is caught."""
+    base = _fake_gh([{"filename": "docs/a.md"}], {None: {"nodes": [], "pageInfo": {"hasNextPage": False}}})
+    pushed = []
+
+    def fake(*args):
+        if args[:2] == ("api", "graphql"):
+            pushed.append(True)
+        out = base(*args)
+        if pushed and args[-1].endswith("/pulls/7"):
+            out = dict(out, head={"sha": "c" * 40})
+        return out
+
+    monkeypatch.setattr(mg, "_gh", fake)
+    snap = mg.snapshot_from_gh("Aegis-Omega/AEGIS-OMEGA", 7)
+    assert snap["head_sha"] == H and snap["live_head_sha"] == "c" * 40
+    r = mg.evaluate(snap)
+    assert r["outcome"] == "DENY" and "HEAD_MOVED_SINCE_SNAPSHOT" in r["reasons"]
