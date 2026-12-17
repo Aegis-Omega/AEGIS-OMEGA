@@ -657,3 +657,22 @@ def test_everything_a_session_runs_before_the_user_speaks_needs_the_operator():
             "cockpit/package.json", "packages/aegis-py/pyproject.toml"} <= seen
     loose = sorted(t for t in seen if ev(files=[t])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
     assert loose == []
+
+
+def test_every_project_mcp_server_launch_chain_needs_the_operator():
+    """A session loads .mcp.json and runs its command: the config, and every tree the command builds and runs."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    configs = [f for f in tracked if f == ".mcp.json" or f.endswith("/.mcp.json")]
+    assert ".mcp.json" in configs
+    chain = set(configs)
+    for cfg in configs:
+        project = cfg[: -len(".mcp.json")]
+        for server in json.loads((root / cfg).read_text()).get("mcpServers", {}).values():
+            line = " ".join([server.get("command", "")] + server.get("args", []))
+            for d in re.findall(r"\bcd\s+\"?(?:\$\{[^}]*\}/|\$\w+/)?([\w./-]+)", line):
+                chain |= {t for t in tracked if t.startswith(project + d.rstrip("/") + "/")}
+    assert "sovereign-omega-v2/mcp-server/package.json" in chain
+    loose = sorted(t for t in chain if ev(files=[t])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
+    assert loose == []
