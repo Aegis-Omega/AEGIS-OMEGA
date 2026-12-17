@@ -116,8 +116,11 @@ def evaluate(pr: Mapping[str, Any], policy: Optional[Mapping[str, Any]] = None) 
     for c in fresh:
         if c.get("conclusion") not in NOT_FAILING:
             deny.append(f"CHECK_NOT_PASSING:{c.get('name')}:{c.get('conclusion')}")
-    # A required check counts only when it actually ran and succeeded.
-    names = {c.get("name") for c in fresh if c.get("conclusion") == "success"}
+    # A required check counts only when it actually ran, succeeded, and came from the pinned publisher:
+    # another app can post a check run with the same name on the same head.
+    publisher = policy.get("required_check_app_id")
+    names = {c.get("name") for c in fresh if c.get("conclusion") == "success"
+             and publisher is not None and c.get("app_id") == publisher}
     for need in policy["required_checks"]:
         if need not in names:
             deny.append(f"REQUIRED_CHECK_MISSING:{need}")
@@ -185,7 +188,8 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
             "head_sha": head, "base_sha": pr["base"]["sha"], "live_head_sha": live, "mergeable": pr.get("mergeable"),
             "unresolved_threads": threads, "files": files,
             "checks": [{"name": r["name"], "head_sha": r["head_sha"], "conclusion": r["conclusion"],
-                        "id": r.get("id"), "app": (r.get("app") or {}).get("slug")} for r in runs]}
+                        "id": r.get("id"), "app": (r.get("app") or {}).get("slug"),
+                        "app_id": (r.get("app") or {}).get("id")} for r in runs]}
 
 
 def policy_from_base(repo: str, base_sha: str) -> dict:

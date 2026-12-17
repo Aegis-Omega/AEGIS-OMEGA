@@ -126,5 +126,6 @@
     "scan-pr / osv-scan",
     "Main branch enforcement"
   ],
+  "required_check_app_id": 15368,
   "min_fresh_checks": 1
 }

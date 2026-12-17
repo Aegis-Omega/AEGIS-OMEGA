@@ -16,7 +16,7 @@ BASE = {
     "repo": "Aegis-Omega/AEGIS-OMEGA", "number": 7, "base": "main", "draft": False,
     "head_sha": H, "live_head_sha": H, "mergeable": True, "unresolved_threads": 0,
     "files": ["docs/notes.md", "packages/aegis-py/aegis/x.py"],
-    "checks": [{"name": n, "head_sha": H, "conclusion": "success"} for n in
+    "checks": [{"name": n, "head_sha": H, "conclusion": "success", "app_id": 15368} for n in
                ("aegis / automaton-3", "aegis / automaton-2", "Body cites current head", "aegis / kernel-one",
                 "scan-pr / osv-scan", "Main branch enforcement")],
 }
@@ -564,15 +564,15 @@ def test_every_file_a_hook_freezes_is_frozen_for_the_gate_too():
 
 
 def test_a_rerun_supersedes_the_cancelled_run_of_the_same_check():
-    body = [{"name": "Body cites current head", "head_sha": H, "conclusion": "cancelled", "id": 1, "app": "github-actions"},
-            {"name": "Body cites current head", "head_sha": H, "conclusion": "success", "id": 2, "app": "github-actions"}]
+    body = [{"name": "Body cites current head", "head_sha": H, "conclusion": "cancelled", "id": 1, "app": "github-actions", "app_id": 15368},
+            {"name": "Body cites current head", "head_sha": H, "conclusion": "success", "id": 2, "app": "github-actions", "app_id": 15368}]
     checks = [c for c in BASE["checks"] if c["name"] != "Body cites current head"] + body
     assert ev(checks=checks)["outcome"] == "ADMIT"
     # The newest run decides: a later failure is not hidden by an earlier success.
     body[0]["id"], body[1]["id"] = 2, 1
     assert ev(checks=checks)["outcome"] == "DENY"
     # Another app's run of the same name supersedes nothing.
-    body[0].update(id=3, app="other-app")
+    body[0].update(id=3, app="other-app", app_id=1)
     assert ev(checks=checks)["outcome"] == "DENY"
 
 
@@ -689,3 +689,15 @@ def test_every_agent_instruction_file_at_any_depth_needs_the_operator():
     probes.append(".github/copilot-instructions.md")
     loose = sorted(t for t in probes if ev(files=[t])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
     assert loose == []
+
+
+def test_a_required_check_counts_only_from_its_pinned_publisher():
+    """Another GitHub app can post a successful check run with a required name on the same head."""
+    spoof = [dict(c, app="unrelated-app", app_id=4242) for c in BASE["checks"]]
+    r = ev(checks=spoof)
+    assert r["outcome"] == "DENY" and all(f"REQUIRED_CHECK_MISSING:{n}" in r["reasons"] for n in mg.load_policy()["required_checks"])
+    assert ev(checks=[{k: v for k, v in c.items() if k != "app_id"} for c in BASE["checks"]])["outcome"] == "DENY"
+    # The pin matches the publisher the repository ruleset binds the required contexts to.
+    root = Path(__file__).resolve().parent.parent
+    enforced = json.loads((root / "security/repository-enforcement-policy.json").read_text())["policy"]
+    assert mg.load_policy()["required_check_app_id"] == enforced["required_status_check_integration_id"]
