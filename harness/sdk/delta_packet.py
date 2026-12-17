@@ -86,7 +86,10 @@ def _parse_time(s: str) -> datetime:
     t = datetime.fromisoformat(s.replace("Z", "+00:00"))
     if t.tzinfo is None or t.utcoffset() is None:
         raise ValueError(f"time without an explicit zone: {s!r}")
-    return t.astimezone(timezone.utc)
+    try:
+        return t.astimezone(timezone.utc)
+    except OverflowError as e:  # e.g. 0001-01-01T00:00:00+01:00 lies before datetime.min in UTC
+        raise ValueError(f"time out of range: {s!r}") from e
 
 
 def build_packet(*, seq: int, prev_hash: str, sender: Mapping[str, Any],

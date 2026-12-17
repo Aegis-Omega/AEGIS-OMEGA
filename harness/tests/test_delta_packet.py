@@ -196,6 +196,16 @@ def test_time_without_explicit_zone_is_rejected(field):
     assert not v.ok and "BAD_HEAD_TIME" in v.reasons
 
 
+@pytest.mark.parametrize("field", ["resolved_at", "valid_until"])
+@pytest.mark.parametrize("value", ["0001-01-01T00:00:00+01:00", "9999-12-31T23:59:59-01:00"])
+def test_time_outside_the_utc_range_is_rejected_not_raised(field, value):
+    """An untrusted packet must get a structured refusal, never an exception from UTC conversion."""
+    head = _head()
+    head[field] = value
+    v = dp.verify_packet(_packet(head=head))
+    assert not v.ok and "BAD_HEAD_TIME" in v.reasons
+
+
 def test_expiry_does_not_depend_on_the_host_zone(monkeypatch):
     import time
     p = _packet()
