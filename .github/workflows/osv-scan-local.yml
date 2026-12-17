@@ -9,11 +9,12 @@ on:
   workflow_call:
     inputs:
       mode:
-        description: "pr: fail only on vulnerabilities the change adds · full: scan and upload SARIF"
+        description: "pr: fail on added vulnerabilities · full: upload SARIF and fail on vulnerabilities"
         required: true
         type: string
 
 permissions:
+  actions: read
   contents: read
   security-events: write
 
@@ -26,15 +27,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Validate scan mode
+        env:
+          SCAN_MODE: ${{ inputs.mode }}
+        run: |
+          case "$SCAN_MODE" in
+            pr|full) ;;
+            *) echo "Unsupported OSV scan mode: $SCAN_MODE" >&2; exit 2 ;;
+          esac
+
       - name: Checkout head
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           path: head
           persist-credentials: false
 
       - name: Checkout base
         if: ${{ inputs.mode == 'pr' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           path: base
@@ -49,29 +59,47 @@ jobs:
           chmod +x "$RUNNER_TEMP/osv-scanner"
 
       - name: Scan
+        id: scan
+        env:
+          SCAN_MODE: ${{ inputs.mode }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           scan() {  # exit 0: none found, 1: vulnerabilities found, anything else: the scan failed
             rc=0
             "$RUNNER_TEMP/osv-scanner" scan source -r --format json "$1" > "$2" || rc=$?
             if [ "$rc" -gt 1 ]; then echo "osv-scanner failed on $1 (exit $rc)"; exit "$rc"; fi
+            printf '%s\n' "$rc" > "$2.exitcode"
           }
           scan head "$RUNNER_TEMP/head.json"
-          if [ "${{ inputs.mode }}" = pr ]; then scan base "$RUNNER_TEMP/base.json"; fi
+          if [ "$SCAN_MODE" = pr ]; then scan base "$RUNNER_TEMP/base.json"; fi
 
       - name: Fail on vulnerabilities the change adds
         if: ${{ inputs.mode == 'pr' }}
         run: python3 head/scripts/osv-new-findings.py "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/head.json"
 
       - name: SARIF report
+        id: sarif
         if: ${{ inputs.mode == 'full' }}
         run: |
-          "$RUNNER_TEMP/osv-scanner" scan source -r --format sarif head > "$RUNNER_TEMP/osv.sarif" || [ $? -eq 1 ]
+          set -euo pipefail
+          rc=0
+          "$RUNNER_TEMP/osv-scanner" scan source -r --format sarif head > "$RUNNER_TEMP/osv.sarif" || rc=$?
+          if [ "$rc" -gt 1 ]; then echo "osv-scanner SARIF failed (exit $rc)"; exit "$rc"; fi
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/sarif.exitcode"
 
       - name: Upload SARIF
-        if: ${{ inputs.mode == 'full' }}
-        uses: github/codeql-action/upload-sarif@v4
+        if: ${{ !cancelled() && inputs.mode == 'full' && steps.sarif.outcome == 'success' }}
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           sarif_file: ${{ runner.temp }}/osv.sarif
           checkout_path: ${{ github.workspace }}/head
           category: osv-scanner
+
+      - name: Fail on full-scan vulnerabilities
+        if: ${{ !cancelled() && inputs.mode == 'full' && steps.scan.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          printf '{"results":[]}\n' > "$RUNNER_TEMP/empty-base.json"
+          python3 head/scripts/osv-new-findings.py "$RUNNER_TEMP/empty-base.json" "$RUNNER_TEMP/head.json"
+          test "$(cat "$RUNNER_TEMP/head.json.exitcode")" -eq 0
+          test "$(cat "$RUNNER_TEMP/sarif.exitcode")" -eq 0

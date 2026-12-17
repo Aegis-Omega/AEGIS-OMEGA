@@ -2,8 +2,9 @@
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY packages/shared ./packages/shared
+RUN npm ci --prefix packages/shared --include=dev
 COPY content-calendar/package*.json ./content-calendar/
-RUN cd content-calendar && npm ci
+RUN cd content-calendar && npm ci --include=dev
 COPY content-calendar/ ./content-calendar/
 ARG VITE_DASHSCOPE_API_KEY
 ARG VITE_DASHSCOPE_MODEL=qwen-plus

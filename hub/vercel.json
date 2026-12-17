@@ -3,6 +3,6 @@
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- :/hub :/packages",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "installCommand": "npm install",
+  "installCommand": "npm ci --include=dev",
   "rewrites": [{"source": "/(.*)", "destination": "/index.html"}]
 }
