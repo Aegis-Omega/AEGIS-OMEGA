@@ -1,13 +1,6 @@
-# This workflow uses actions that are not certified by GitHub.
-# They are provided by a third-party and are governed by
-# separate terms of service, privacy policy, and support
-# documentation.
-
 # Periodic OSV-Scanner scanning for vulnerabilities, plus a pull-request check
 # that fails when a change introduces new known vulnerabilities.
-#
-# Upstream configuration reference:
-# https://google.github.io/osv-scanner/github-action/
+# The scan itself runs in osv-scan-local.yml (pinned binary, no third-party actions).
 
 name: OSV-Scanner
 
@@ -22,7 +15,6 @@ on:
     branches: [main, 'claude/*']
 
 permissions:
-  # Required by the reusable workflow and SARIF upload path.
   actions: read
   security-events: write
   contents: read
@@ -30,26 +22,20 @@ permissions:
 jobs:
   scan-scheduled:
     if: ${{ github.event_name == 'push' || github.event_name == 'schedule' }}
-    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932" # v2.7.1
+    uses: ./.github/workflows/osv-scan-local.yml
     permissions:
       actions: read
       security-events: write
       contents: read
     with:
-      fail-on-vuln: true
-      scan-args: |-
-        -r
-        ./
+      mode: full
 
   scan-pr:
     if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
-    uses: "google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932" # v2.7.1
+    uses: ./.github/workflows/osv-scan-local.yml
     permissions:
       actions: read
       security-events: write
       contents: read
     with:
-      fail-on-vuln: true
-      scan-args: |-
-        -r
-        ./
+      mode: pr
