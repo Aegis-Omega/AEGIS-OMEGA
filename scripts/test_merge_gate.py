@@ -599,3 +599,61 @@ def test_every_browser_app_that_receives_a_minted_credential_needs_the_operator(
     assert any(t.startswith("packages/shared/") for t in bundled)
     loose = sorted(t for t in bundled if ev(files=[t])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
     assert loose == []
+
+
+def test_every_app_that_holds_an_access_token_needs_the_operator():
+    """A page that renders AccessGate shares an origin with the signed token in localStorage."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    holders = [f for f in tracked if re.search(r"\.(tsx?|jsx?)$", f) and not f.startswith("supabase/")
+               and not re.search(r"(^|/)tests?/|\.test\.", f)
+               and re.search(r"AccessGate|shared/lib/access", (root / f).read_text(errors="ignore"))]
+    apps = set()
+    for f in holders:
+        app = Path(f).parent
+        while str(app) != "." and not (root / app / "package.json").exists():
+            app = app.parent
+        apps.add(str(app))
+    assert {"hook-generator", "platform-picker", "content-calendar", "hub", "packages/shared"} <= apps
+    loose = sorted(t for t in tracked for a in apps if t.startswith(f"{a}/")
+                   and ev(files=[t])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
+    assert loose == []
+
+
+def test_everything_a_session_runs_before_the_user_speaks_needs_the_operator():
+    """Hooks, the environment setup script, what they execute, and what they install."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    tracked = set(subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True,
+                                 check=True).stdout.split())
+    todo = ["scripts/agent-env-setup.sh"]
+    for cfg in (f for f in tracked if re.fullmatch(r"(.+/)?\.claude/settings(\.local)?\.json", f)):
+        project = cfg.split(".claude/")[0]
+        for groups in json.loads((root / cfg).read_text()).get("hooks", {}).values():
+            for group in groups:
+                for hook in group.get("hooks", []):
+                    for p in re.findall(r"\}/([\w./-]+\.(?:sh|py|mjs|cjs|js))", hook.get("command", "")):
+                        todo.append(project + p)
+    seen = set()
+    while todo:
+        f = todo.pop()
+        if f in seen or f not in tracked:
+            continue
+        seen.add(f)
+        text = (root / f).read_text(errors="ignore")
+        bases = [""] + [d.rstrip("/") + "/" for d in re.findall(r"\bcd\s+\"?([\w./-]+)", text)]
+        for p in re.findall(r"(?:\$\{[^}]*\}/|\$\w+/)?(\w[\w./-]*\.(?:sh|py|mjs|cjs|js))\b", text):
+            todo += [b + p for b in bases]
+        # npm install runs lifecycle scripts from these manifests; pip -e builds the named project.
+        for line in re.findall(r"for dir in ((?:[^;\n]|\\\n)+);", text):
+            for d in line.replace("\\\n", " ").split():
+                seen |= {f"{d}/package.json", f"{d}/package-lock.json"} & tracked
+        for d in re.findall(r"pip install[^\n]*-e \"\$REPO/([\w./-]+)\"", text):
+            seen |= {f"{d}/{n}" for n in ("pyproject.toml", "setup.py", "setup.cfg")} & tracked
+        for r in re.findall(r"REQ=\"\$REPO/([\w./-]+)\"", text):
+            seen.add(r)
+    assert {"scripts/ground-truth.sh", "sovereign-omega-v2/scripts/verify-hashes.mjs",
+            "cockpit/package.json", "packages/aegis-py/pyproject.toml"} <= seen
+    loose = sorted(t for t in seen if ev(files=[t])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
+    assert loose == []
