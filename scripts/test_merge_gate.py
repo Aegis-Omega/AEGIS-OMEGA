@@ -574,3 +574,28 @@ def test_a_rerun_supersedes_the_cancelled_run_of_the_same_check():
     # Another app's run of the same name supersedes nothing.
     body[0].update(id=3, app="other-app")
     assert ev(checks=checks)["outcome"] == "DENY"
+
+
+def test_every_browser_app_that_receives_a_minted_credential_needs_the_operator():
+    """Any module bundled next to a page that shows a freshly minted key can read and exfiltrate it."""
+    import re
+    root = Path(__file__).resolve().parent.parent
+    tracked = subprocess.run(["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True).stdout.split()
+    receivers = [f for f in tracked if re.search(r"\.(tsx?|jsx?)$", f) and not f.startswith("supabase/")
+                 and re.search(r"\.(api_key|tool_token)\b", (root / f).read_text(errors="ignore"))
+                 and "fetch(" in (root / f).read_text(errors="ignore")]
+    assert "hub/src/components/PricingPage.tsx" in receivers
+    bundled = set()
+    for f in receivers:
+        app = Path(f).parent
+        while str(app) != "." and not (root / app / "package.json").exists():
+            app = app.parent
+        dirs = [app]
+        for cfg in (root / app).glob("vite.config.*"):
+            dirs += [Path(app, d) for d in re.findall(r"resolve\(__dirname,\s*'([^']+)'\)", cfg.read_text())]
+        for d in dirs:
+            rel = (root / d).resolve().relative_to(root.resolve())
+            bundled |= {t for t in tracked if t.startswith(f"{rel}/")}
+    assert any(t.startswith("packages/shared/") for t in bundled)
+    loose = sorted(t for t in bundled if ev(files=[t])["outcome"] not in ("NEEDS_OPERATOR", "DENY"))
+    assert loose == []

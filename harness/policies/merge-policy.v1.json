@@ -49,6 +49,8 @@
     "sovereign-omega-v2/python/*",
     "worker-src/*",
     "packages/shared/lib/access.ts",
+    "hub/*",
+    "packages/shared/*",
     ".claude/*",
     "*/.claude/*",
     "scripts/build-cognitive-manifest.py",
