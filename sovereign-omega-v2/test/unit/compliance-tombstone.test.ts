@@ -19,6 +19,8 @@ import type { EventEnvelope, UUIDv7, SHA256Hex } from '../../src/core/types.js'
 
 const H = '0'.repeat(64) as SHA256Hex
 
+const kms = () => ({ shredKey: vi.fn().mockResolvedValue({ confirmation: 'kms-ok' }) })
+
 function makeEnvelope(
   eventType: EventType,
   timestampMs = 1_600_000_000_000,
@@ -55,6 +57,7 @@ describe('processTombstoneRequest', () => {
       },
       '1.0.0',
       '1.0.0',
+      kms(),
     )
     expect(receipt.completed).toBe(true)
     expect(receipt.tombstoned_event_ids).toHaveLength(2)
@@ -74,6 +77,7 @@ describe('processTombstoneRequest', () => {
       },
       '1.0.0',
       '1.0.0',
+      kms(),
     )
     expect(Object.isFrozen(receipt)).toBe(true)
     expect(Object.isFrozen(receipt.tombstoned_event_ids)).toBe(true)
@@ -92,6 +96,7 @@ describe('processTombstoneRequest', () => {
       },
       '1.0.0',
       '1.0.0',
+      kms(),
     )
     expect(receipt.completed).toBe(false)
     expect(receipt.tombstoned_event_ids).toHaveLength(0)
@@ -115,10 +120,57 @@ describe('processTombstoneRequest', () => {
       },
       '1.0.0',
       '1.0.0',
+      kms(),
     )
     expect(receipt.completed).toBe(false)
     expect(receipt.tombstoned_event_ids).toHaveLength(1)
     expect(receipt.incomplete_ids).toHaveLength(1)
+  })
+
+  it('fails closed without a KMS: nothing appended, every event incomplete', async () => {
+    const store = { append: vi.fn().mockResolvedValue(undefined) }
+    const receipt = await processTombstoneRequest(
+      store as never,
+      { gdpr_request_id: 'gdpr-nokms', data_subject_id: 'u', events_to_tombstone: ['e1', 'e2'] as UUIDv7[], requested_at_ms: 0 },
+      '1.0.0',
+      '1.0.0',
+    )
+    expect(receipt.completed).toBe(false)
+    expect(receipt.tombstoned_event_ids).toHaveLength(0)
+    expect(receipt.incomplete_ids).toHaveLength(2)
+    expect(store.append).not.toHaveBeenCalled()
+  })
+
+  it('does not record a tombstone when shredding fails or is unconfirmed', async () => {
+    const store = { append: vi.fn().mockResolvedValue(undefined) }
+    const failing = { shredKey: vi.fn().mockRejectedValue(new Error('kms down')) }
+    const empty = { shredKey: vi.fn().mockResolvedValue({ confirmation: '' }) }
+    for (const k of [failing, empty]) {
+      const receipt = await processTombstoneRequest(
+        store as never,
+        { gdpr_request_id: 'gdpr-kms', data_subject_id: 'u', events_to_tombstone: ['e1'] as UUIDv7[], requested_at_ms: 0 },
+        '1.0.0',
+        '1.0.0',
+        k,
+      )
+      expect(receipt.completed).toBe(false)
+    }
+    expect(store.append).not.toHaveBeenCalled()
+  })
+
+  it('records the real KMS confirmation and shreds before appending', async () => {
+    const order: string[] = []
+    const store = { append: vi.fn().mockImplementation(async () => { order.push('append') }) }
+    const k = { shredKey: vi.fn().mockImplementation(async () => { order.push('shred'); return { confirmation: 'kms-123' } }) }
+    await processTombstoneRequest(
+      store as never,
+      { gdpr_request_id: 'gdpr-order', data_subject_id: 'u', events_to_tombstone: ['e1'] as UUIDv7[], requested_at_ms: 7 },
+      '1.0.0',
+      '1.0.0',
+      k,
+    )
+    expect(order).toEqual(['shred', 'append'])
+    expect((store.append.mock.calls[0]?.[1] as { kms_confirmation: string }).kms_confirmation).toBe('kms-123')
   })
 
   it('empty events_to_tombstone returns completed receipt with empty arrays', async () => {
@@ -133,6 +185,7 @@ describe('processTombstoneRequest', () => {
       },
       '1.0.0',
       '1.0.0',
+      kms(),
     )
     expect(receipt.completed).toBe(true)
     expect(receipt.tombstoned_event_ids).toHaveLength(0)

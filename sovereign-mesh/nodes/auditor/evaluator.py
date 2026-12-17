@@ -15,6 +15,7 @@ Model Assignment: Qwen-Plus / Claude Haiku 4.5
 
 import json
 import hashlib
+import hmac
 from datetime import datetime, timezone
 from typing import Dict, List, Any, Optional, Tuple
 from dataclasses import dataclass, asdict
@@ -55,39 +56,40 @@ class GenesisVerifier:
         0x5a, 0x6b, 0x7c, 0x8d, 0x9e, 0x0f, 0x1a, 0x2b,
     ])
     
-    def verify_artifact(self, content: str, expected_seal: str) -> Tuple[bool, str]:
-        """
-        Verify artifact against Genesis Seal
-        
+    PLACEHOLDER_MARKERS = ("TODO", "FIXME", "NotImplemented", "unimplemented!", "todo!(",
+                           "STUB", "placeholder", "Implement according to")
+
+    @classmethod
+    def find_placeholders(cls, content: str) -> List[str]:
+        """Markers showing the content is a template, not an implementation."""
+        return [m for m in cls.PLACEHOLDER_MARKERS if m in content]
+
+    def verify_artifact(self, content: str, expected_sha256: Optional[str]) -> Tuple[bool, str]:
+        """Fail closed. The artifact must declare its full SHA-256, that digest must
+        match the content exactly, and the content must not be a placeholder.
+
         Returns:
-            Tuple of (verified, message)
+            Tuple of (verified, reason)
         """
-        # Compute hash of content
-        content_hash = hashlib.sha256(content.encode()).hexdigest()
-        
-        # Check if seal matches (simplified - in production would check against full ledger)
-        if content_hash.startswith(expected_seal[:8]):
-            return True, "Genesis Seal verified"
-        
-        # Secondary check: ensure content is not empty or corrupted
+        if not isinstance(expected_sha256, str) or len(expected_sha256) != 64 \
+                or any(c not in "0123456789abcdef" for c in expected_sha256):
+            return False, "ARTIFACT_DIGEST_MISSING_OR_MALFORMED"
+        actual = hashlib.sha256(content.encode()).hexdigest()
+        if not hmac.compare_digest(actual, expected_sha256):
+            return False, "ARTIFACT_DIGEST_MISMATCH"
         if len(content) < 10:
-            return False, "Content too short - possible corruption"
-        
-        # Check for basic structural integrity
-        if "// TODO" not in content and "TODO" not in content:
-            # Content should have implementation markers
-            pass
-        
-        return True, "Genesis Seal verified (partial match)"
-    
+            return False, "CONTENT_TOO_SHORT"
+        found = self.find_placeholders(content)
+        if found:
+            return False, "PLACEHOLDER_CONTENT:" + ",".join(found)
+        return True, "ARTIFACT_DIGEST_VERIFIED"
+
     def verify_sprint_result(self, result_data: Dict, contract_seal: str) -> bool:
-        """Verify entire sprint result against contract seal"""
-        # Serialize result data
+        """True only when the full SHA-256 of the canonical result equals the full seal."""
         result_json = json.dumps(result_data, sort_keys=True)
         result_hash = hashlib.sha256(result_json.encode()).hexdigest()
-        
-        # Check seal prefix match
-        return result_hash.startswith(contract_seal[:8])
+        return isinstance(contract_seal, str) and len(contract_seal) == 64 \
+            and hmac.compare_digest(result_hash, contract_seal)
 
 
 class NLAAuditor:
@@ -234,18 +236,15 @@ class PlaywrightMCP:
         4. Measure code coverage
         5. Capture screenshots/videos
         """
-        # Simulated test results for now
-        # In production: actual Playwright execution
-        
-        test_count = len(artifacts) * 3  # 3 tests per artifact
-        passed = test_count  # Assume all pass for simulation
-        
+        # No browser runner is wired. Report that honestly: zero tests, zero coverage,
+        # executed=False. Fabricated passes would let unverified code earn a PASS verdict.
         self.results = {
-            "tests_run": test_count,
-            "tests_passed": passed,
+            "executed": False,
+            "tests_run": 0,
+            "tests_passed": 0,
             "tests_failed": 0,
-            "coverage": 0.85 + (0.15 * (len(artifacts) / 10)),  # Scale with artifacts
-            "errors": [],
+            "coverage": 0.0,
+            "errors": ["PLAYWRIGHT_NOT_EXECUTED"],
             "timestamp": datetime.now(timezone.utc).isoformat()
         }
         
@@ -312,6 +311,13 @@ class VerdictEmitter:
             return Verdict.FAIL, [
                 f"Failed {len(failed_alignments)} constitutional alignment checks: {failed_alignments}",
                 "Revise implementation to align with constitutional principles"
+            ]
+        
+        # No executed tests means no evidence of behavior: never pass on that
+        if not playwright_results.get("executed", False):
+            return Verdict.FAIL, [
+                "No tests were executed - a PASS needs real test results",
+                "Wire a real test runner before resubmission"
             ]
         
         # Playwright test failures
@@ -406,7 +412,7 @@ class EvaluatorNode:
         for artifact in artifacts:
             verified, _ = self.genesis_verifier.verify_artifact(
                 artifact.get("content", ""),
-                contract_seal
+                artifact.get("sha256")
             )
             if not verified:
                 genesis_verified = False

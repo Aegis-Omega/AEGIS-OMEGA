@@ -26,31 +26,43 @@ export interface TombstoneReceipt {
   readonly incomplete_ids: readonly UUIDv7[]
 }
 
+/** Destroys the payload-encryption key for one event. Implemented by the deployment's KMS. */
+export interface KeyShredder {
+  shredKey(eventId: UUIDv7, dataSubjectId: string): Promise<{ readonly confirmation: string }>
+}
+
 /**
- * Process a GDPR Article 17 erasure request.
+ * Process a GDPR Article 17 erasure request. Fails closed.
  *
- * Process:
- * 1. For each affected event: shred the encryption key in KMS (stub here)
- * 2. Append a TOMBSTONE_CREATED event for each affected event
- * 3. Return a receipt only when all handlers confirm completion
+ * Per event, in order:
+ * 1. Shred the payload-encryption key through `kms` and require a non-empty confirmation
+ * 2. Append TOMBSTONE_CREATED carrying that confirmation
  *
- * NOTE: This function stubs KMS key shredding. In production,
- * integrate with your KMS provider before calling this function.
+ * Without a `kms`, or when shredding or appending fails, the event is reported
+ * incomplete and no tombstone claims erasure. `completed` is true only when every
+ * event was shredded and recorded. If the append fails after a successful shred,
+ * the key is gone but the record is missing: the event stays incomplete so the
+ * request is retried and the record is written.
  * The 72-hour completion target (spec Section 15) begins at requestedAtMs.
  */
 export async function processTombstoneRequest(
   store: EventStore,
   request: TombstoneRequest,
   producerVersion: string,
-  schemaVersion: string
+  schemaVersion: string,
+  kms?: KeyShredder
 ): Promise<TombstoneReceipt> {
   const tombstoned: UUIDv7[] = []
   const incomplete: UUIDv7[] = []
 
   for (const eventId of request.events_to_tombstone) {
+    if (!kms) {
+      incomplete.push(eventId)
+      continue
+    }
     try {
-      // STUB: In production, call KMS to shred the payload encryption key
-      // await kmsClient.shredKey(eventId, request.data_subject_id)
+      const { confirmation } = await kms.shredKey(eventId, request.data_subject_id)
+      if (typeof confirmation !== 'string' || confirmation.length === 0) throw new Error('KMS returned no confirmation')
 
       await store.append(
         ET.TOMBSTONE_CREATED,
@@ -59,7 +71,7 @@ export async function processTombstoneRequest(
           gdpr_request_id: request.gdpr_request_id,
           data_subject_id: request.data_subject_id,
           key_shredded_at: request.requested_at_ms,
-          kms_confirmation: 'STUB_NOT_IMPLEMENTED',
+          kms_confirmation: confirmation,
         },
         'compliance',
         producerVersion,

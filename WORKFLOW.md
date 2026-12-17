@@ -7,7 +7,7 @@
 
 This loop closes both. It runs on top of what already exists — RALPH, the 8 gates,
 the skills, the hooks — and makes two things mandatory: **use what exists before
-building**, and **nothing is done until it is on `main`, verified.**
+building**, and **nothing is done until it is merged or has a recorded merge-gate outcome, verified.**
 
 Drive the loop with `/loop`. Every session also opens with `scripts/ground-truth.sh`
 so none starts blind.
@@ -68,8 +68,10 @@ A claim like "it's wired" must be backed by the thing actually working end-to-en
 
 ## STEP 5 — SHIP (HARMONIZE)
 
-`commit → push → PR to **main**`. Work is **not done** until it is on `main`, or an
-open PR to `main` with green CI. Stranded on a feature branch = not done.
+`commit → push → PR to **main**`, then run the gate loaded from `main`, never from the PR checkout:
+`git fetch -q origin main && git show origin/main:scripts/merge_gate.py > "${TMPDIR:-/tmp}/merge_gate.py" && python3 -I "${TMPDIR:-/tmp}/merge_gate.py" --pr OWNER/REPO#N`.
+`ADMIT`: merge. `NEEDS_OPERATOR`: report once, the PR waits for the operator. `DENY`: fix the reasons.
+Work is **not done** while it is stranded on a feature branch. End each unit with a delta packet.
 
 ---
 
@@ -77,7 +79,7 @@ open PR to `main` with green CI. Stranded on a feature branch = not done.
 
 Every tick ends by answering out loud:
 
-> **"Did I use what already exists, and is this on a path to `main`, verified, today?"**
+> **"Did I use what already exists, and is this merged, or does it have a merge-gate outcome on its exact head, today?"**
 
 If "no" to either, that is the next tick's first job — before anything new is started.
 `/evening-seal` before stopping: nothing uncommitted, unpushed, or stranded.

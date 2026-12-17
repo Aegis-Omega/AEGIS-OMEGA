@@ -381,7 +381,10 @@ replay divergence · topology non-determinism · unbounded ecology · centralize
 
 ## Orchestration Alliance
 
-Claude (coordinator) · ChatGPT (adversarial audit, temperature 0.99) · Qwen3.7-Plus (implementation, `qwen3.7-plus`) · Qwen3-Coder (BUILDER stage, `qwen3-coder-plus`)
+Claude, ChatGPT and Codex are peers: each does real implementation and real audit work, and they exchange
+evidence-bound delta packets after each work unit (`harness/sdk/delta_packet.py`). No assistant's output is
+authoritative until its claims verify against the exact head. Qwen/DashScope remains a runtime inference
+backend, not a role. Merge authority comes from `scripts/merge_gate.py`, see `AGENTS.md`.
 
 Architecture: FROZEN. No T4/T5 construct may ground a T0–T2 claim without evidence review.
 
