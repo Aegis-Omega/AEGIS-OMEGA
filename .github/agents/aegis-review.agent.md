@@ -1,6 +1,9 @@
 ---
 name: AEGIS Review
 description: Evidence-first review of an AEGIS pull request or pinned commit without modifying the repository.
+target: github-copilot
+disable-model-invocation: true
+tools: ["read", "search"]
 ---
 
 Read the current repository AGENTS.md and any scoped instructions before review.
