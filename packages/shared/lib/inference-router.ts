@@ -70,8 +70,20 @@ async function callChatBackend(
   })
   // Do not echo upstream bodies, which can contain private request data.
   if (!res.ok) throw new Error(`${provider} proxy HTTP ${res.status}`)
-  const data = await res.json() as { reply?: unknown; error?: unknown; model?: unknown }
-  if (data.error) throw new Error(`${provider} proxy unavailable`)
+  const response: unknown = await res.json()
+  if (typeof response !== 'object' || response === null || Array.isArray(response)) {
+    throw new Error(`${provider} proxy returned an invalid response`)
+  }
+  const data = response as Record<string, unknown>
+  // A reply alone does not establish successful inference or its provider.
+  if (data.status !== 'succeeded' || 'error' in data) {
+    throw new Error(`${provider} proxy unavailable: response did not succeed`)
+  }
+  const canonicalProvider = provider === 'azure' ? 'azure-openai'
+    : provider === 'nebius' ? 'nebius-token-factory' : provider
+  if (data.provider !== canonicalProvider) {
+    throw new Error(`${provider} proxy returned unexpected provider provenance`)
+  }
   if (typeof data.reply !== 'string' || !data.reply.trim() ||
       typeof data.model !== 'string' || !data.model.trim()) {
     throw new Error(`${provider} proxy returned an incomplete response`)
@@ -104,8 +116,12 @@ async function callOllamaBackend(req: InferenceRequest): Promise<InferenceRespon
   })
   if (!res.ok) throw new Error(`Ollama ${res.status}: ${await res.text()}`)
   const data = (await res.json()) as { choices: { message: { content: string } }[] }
+  const content = data?.choices?.[0]?.message?.content
+  if (typeof content !== 'string' || !content.trim()) {
+    throw new Error('Ollama returned missing or invalid inference content')
+  }
   return {
-    content: data.choices[0]?.message?.content ?? '{}',
+    content,
     backend: 'ollama',
     model,
     latency_ms: Date.now() - t0,
@@ -132,6 +148,7 @@ async function callCLPsiBackend(req: InferenceRequest): Promise<InferenceRespons
   if (!res.ok) throw new Error(`CL-Ψ bridge ${res.status}: ${await res.text()}`)
   const data = (await res.json()) as { status?: string; content?: string; reason?: string }
   if (data.status === 'unavailable') throw new Error(`CL-Ψ unavailable: ${data.reason}`)
+  if (data.status === 'error') throw new Error(`CL-Ψ error: ${data.reason ?? 'inference failed'}`)
   return {
     content: data.content ?? JSON.stringify(data),
     backend: 'cl-psi',

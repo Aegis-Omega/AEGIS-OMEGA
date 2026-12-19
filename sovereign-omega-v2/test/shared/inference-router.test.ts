@@ -36,7 +36,7 @@ describe('opt-in OpenAI backend gating', () => {
     fetchMock.mockImplementation((url: unknown) => {
       if (String(url).includes('/functions/v1/chat')) {
         // Edge function reports the model it actually used (server-side OPENAI_MODEL).
-        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reply: '{"ok":true}', model: 'gpt-4o-mini' }) })
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ status: 'succeeded', provider: 'openai', reply: '{"ok":true}', model: 'gpt-4o-mini' }) })
       }
       return Promise.reject(new Error('network down'))
     })
@@ -65,7 +65,7 @@ describe('opt-in OpenAI backend gating', () => {
     vi.stubEnv('VITE_ENABLE_OPENAI', 'true')
     fetchMock.mockImplementation((url: unknown) => {
       if (String(url).includes('/functions/v1/chat')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reply: '{"ok":true}', model: 'server-chosen-model' }) })
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ status: 'succeeded', provider: 'openai', reply: '{"ok":true}', model: 'server-chosen-model' }) })
       }
       return Promise.reject(new Error('network down'))
     })
@@ -97,6 +97,7 @@ describe('opt-in Nebius Token Factory backend gating', () => {
           return Promise.resolve({
             ok: true,
             json: () => Promise.resolve({
+              status: 'succeeded', provider: 'nebius-token-factory',
               reply: '{"ok":true}',
               model: 'deepseek-ai/DeepSeek-R1-0528',
             }),
@@ -145,6 +146,7 @@ describe('opt-in Nebius Token Factory backend gating', () => {
           return Promise.resolve({
             ok: true,
             json: () => Promise.resolve({
+              status: 'succeeded', provider: 'nebius-token-factory',
               reply: '{"ok":true}',
               model: 'server-nebius-model',
             }),
@@ -183,7 +185,7 @@ describe('opt-in Azure OpenAI backend gating', () => {
     fetchMock.mockImplementation((url: unknown) => {
       if (String(url).includes('/functions/v1/chat')) {
         // Edge function reports the deployment it actually used (AZURE_OPENAI_DEPLOYMENT).
-        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reply: '{"ok":true}', model: 'aegis-gpt4o' }) })
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ status: 'succeeded', provider: 'azure-openai', reply: '{"ok":true}', model: 'aegis-gpt4o' }) })
       }
       return Promise.reject(new Error('network down'))
     })
@@ -211,7 +213,7 @@ describe('opt-in Azure OpenAI backend gating', () => {
     vi.stubEnv('VITE_ENABLE_AZURE', 'true')
     fetchMock.mockImplementation((url: unknown) => {
       if (String(url).includes('/functions/v1/chat')) {
-        return Promise.resolve({ ok: true, json: () => Promise.resolve({ reply: '{"ok":true}', model: 'server-deployment' }) })
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ status: 'succeeded', provider: 'azure-openai', reply: '{"ok":true}', model: 'server-deployment' }) })
       }
       return Promise.reject(new Error('network down'))
     })
@@ -245,7 +247,7 @@ describe('Nebius exact-provider no-fallback contract', () => {
   it('records server-returned MiniMax identity on exact success', async () => {
     vi.stubEnv('VITE_ENABLE_NEBIUS', 'true')
     fetchMock.mockResolvedValue({ ok: true,
-      json: async () => ({ reply: '{"ok":true}', model: 'MiniMaxAI/MiniMax-M3.1-Flash' }) })
+      json: async () => ({ status: 'succeeded', provider: 'nebius-token-factory', reply: '{"ok":true}', model: 'MiniMaxAI/MiniMax-M3.1-Flash' }) })
     const result = await routeInference({ systemPrompt: 'S', userMessage: 'U', backend: 'nebius-token-factory', userAccessToken: 'header.payload.signature' })
     expect(result.backend).toBe('nebius-token-factory')
     expect(result.model).toBe('MiniMaxAI/MiniMax-M3.1-Flash')
@@ -260,3 +262,161 @@ describe('Nebius exact-provider no-fallback contract', () => {
   })
 })
 
+const hostedProviders = [
+  ['openai-compat', 'openai', 'openai', 'VITE_ENABLE_OPENAI'],
+  ['azure-openai', 'azure', 'azure-openai', 'VITE_ENABLE_AZURE'],
+  ['nebius-token-factory', 'nebius', 'nebius-token-factory', 'VITE_ENABLE_NEBIUS'],
+  ['dashscope', 'dashscope', 'dashscope', 'VITE_ENABLE_DASHSCOPE'],
+] as const
+const userSession = 'fixture.user-session.signature'
+const successfulReply = { status: 'succeeded', provider: 'openai', reply: 'answer', model: 'server-model' }
+
+function enableAlternatives() {
+  for (const [, , , flag] of hostedProviders) vi.stubEnv(flag, 'true')
+  vi.stubEnv('VITE_OLLAMA_BASE_URL', 'http://localhost:11434')
+}
+
+describe('authenticated canonical hosted outcomes', () => {
+  for (const [backend, provider, canonicalProvider, flag] of hostedProviders) {
+    it(`${provider} accepts only its canonical server outcome and preserves the session`, async () => {
+      vi.stubEnv(flag, 'true')
+      vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'public-project-key')
+      fetchMock.mockResolvedValue({ ok: true,
+        json: async () => ({ ...successfulReply, provider: canonicalProvider }) })
+
+      const result = await routeInference({
+        systemPrompt: 'S', userMessage: 'U', model: 'client-guess', backend,
+        userAccessToken: ` ${userSession} `,
+      })
+      expect(result).toMatchObject({ backend, content: 'answer', model: 'server-model', fallback_count: 0 })
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      const init = fetchMock.mock.calls[0]![1] as RequestInit
+      expect(init.redirect).toBe('error')
+      expect(init.headers).toMatchObject({ Authorization: `Bearer ${userSession}`, apikey: 'public-project-key' })
+      expect(JSON.parse(String(init.body))).toMatchObject({ provider })
+      expect(String(init.body)).not.toContain('client-guess')
+    })
+
+    it(`${provider} rejects another provider's success without fallback`, async () => {
+      enableAlternatives()
+      fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ...successfulReply,
+        provider: canonicalProvider === 'dashscope' ? 'openai' : 'dashscope' }) })
+      await expect(routeInference({ systemPrompt: 'S', userMessage: 'U', backend, userAccessToken: userSession }))
+        .rejects.toThrow(/provider provenance/i)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      expect(JSON.parse(String(fetchMock.mock.calls[0]![1].body)).provider).toBe(provider)
+    })
+
+    it(`${provider} rejects a blank session before networking`, async () => {
+      vi.stubEnv(flag, 'true')
+      await expect(routeInference({ systemPrompt: 'S', userMessage: 'U', backend, userAccessToken: ' \t' }))
+        .rejects.toThrow(/session/i)
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it(`${provider} rejects the public project key as a user session`, async () => {
+      vi.stubEnv(flag, 'true')
+      vi.stubEnv('VITE_SUPABASE_ANON_KEY', ` ${userSession} `)
+      await expect(routeInference({ systemPrompt: 'S', userMessage: 'U', backend, userAccessToken: userSession }))
+        .rejects.toThrow(/session/i)
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+  }
+
+  for (const [backend, provider, , flag] of hostedProviders.filter(([, provider]) => provider === 'azure' || provider === 'nebius')) {
+    it(`${provider} request alias does not substitute for canonical response identity`, async () => {
+      vi.stubEnv(flag, 'true')
+      fetchMock.mockResolvedValue({ ok: true, json: async () => ({ ...successfulReply, provider }) })
+      await expect(routeInference({ systemPrompt: 'S', userMessage: 'U', backend, userAccessToken: userSession }))
+        .rejects.toThrow(/provider provenance/i)
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+    })
+  }
+})
+
+const invalidProxyReplies: [string, unknown, RegExp][] = [
+  ['legacy reply without status', { provider: 'openai', reply: 'answer', model: 'server-model' }, /did not succeed/],
+  ['error status with reply', { ...successfulReply, status: 'error' }, /did not succeed/],
+  ['unavailable status with reply', { ...successfulReply, status: 'unavailable' }, /did not succeed/],
+  ['empty error property', { ...successfulReply, error: '' }, /did not succeed/],
+  ['false error property', { ...successfulReply, error: false }, /did not succeed/],
+  ['null error property', { ...successfulReply, error: null }, /did not succeed/],
+  ['undefined error property', { ...successfulReply, error: undefined }, /did not succeed/],
+  ['missing provider', { status: 'succeeded', reply: 'answer', model: 'server-model' }, /provider provenance/],
+  ['missing reply', { status: 'succeeded', provider: 'openai', model: 'server-model' }, /incomplete response/],
+  ['blank reply', { ...successfulReply, reply: ' \n ' }, /incomplete response/],
+  ['non-string reply', { ...successfulReply, reply: {} }, /incomplete response/],
+  ['missing model', { status: 'succeeded', provider: 'openai', reply: 'answer' }, /incomplete response/],
+  ['blank model', { ...successfulReply, model: ' \t' }, /incomplete response/],
+  ['non-string model', { ...successfulReply, model: 1 }, /incomplete response/],
+  ['null envelope', null, /invalid response/],
+  ['array envelope', [], /invalid response/],
+  ['primitive envelope', 'answer', /invalid response/],
+]
+
+describe('hosted response rejection is terminal for the selected request', () => {
+  it.each(invalidProxyReplies)('rejects %s with no retry or provider fallback', async (_name, body, error) => {
+    enableAlternatives()
+    fetchMock.mockResolvedValue({ ok: true, json: async () => body })
+    await expect(routeInference({ systemPrompt: 'S', userMessage: 'U', backend: 'openai-compat', userAccessToken: userSession }))
+      .rejects.toThrow(error)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['transport rejection', 'HTTP failure', 'malformed JSON'])('does not replay after %s', async failure => {
+    enableAlternatives()
+    if (failure === 'transport rejection') fetchMock.mockRejectedValue(new Error('transport interrupted'))
+    else if (failure === 'HTTP failure') fetchMock.mockResolvedValue({ ok: false, status: 503 })
+    else fetchMock.mockResolvedValue({ ok: true, json: async () => { throw new SyntaxError('malformed JSON') } })
+    await expect(routeInference({ systemPrompt: 'S', userMessage: 'U', backend: 'openai-compat', userAccessToken: userSession }))
+      .rejects.toThrow(/All inference backends failed/)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('local inference outcomes', () => {
+  it.each([
+    ['missing choices', {}],
+    ['empty choices', { choices: [] }],
+    ['missing content', { choices: [{ message: {} }] }],
+    ['empty content', { choices: [{ message: { content: '' } }] }],
+    ['blank content', { choices: [{ message: { content: ' \n' } }] }],
+    ['non-string content', { choices: [{ message: { content: {} } }] }],
+  ])('rejects Ollama %s', async (_name, body) => {
+    vi.stubEnv('VITE_OLLAMA_BASE_URL', 'http://localhost:11434')
+    fetchMock.mockResolvedValue({ ok: true, json: async () => body })
+    await expect(routeInference({ systemPrompt: 'S', userMessage: 'U', backend: 'ollama' }))
+      .rejects.toThrow(/invalid inference content/)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it.each(['error', 'unavailable'])('does not accept CL-Ψ %s as successful content', async status => {
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ status, reason: 'bridge failed', content: 'plausible reply' }) })
+    await expect(routeInference({ systemPrompt: 'S', userMessage: 'U', backend: 'cl-psi' }))
+      .rejects.toThrow(/CL-Ψ/)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('preserves structured CL-Ψ output without requiring a content field', async () => {
+    const output = { protocol: 'CL-Ψ', observed: { value: 0.5 }, verdict: 'allow' }
+    fetchMock.mockResolvedValue({ ok: true, json: async () => output })
+    const result = await routeInference({ systemPrompt: 'S', userMessage: 'U', backend: 'cl-psi' })
+    expect(result).toMatchObject({ backend: 'cl-psi', model: 'aegis-cl-psi-v1', content: JSON.stringify(output), fallback_count: 0 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('recovers from a CL-Ψ error using only local Ollama, with hosted providers enabled', async () => {
+    enableAlternatives()
+    vi.stubEnv('VITE_OLLAMA_MODEL', 'local-model')
+    fetchMock.mockImplementation(async (url: unknown) => ({ ok: true, json: async () =>
+      String(url).endsWith('/inference')
+        ? { status: 'error', reason: 'bridge failed' }
+        : { choices: [{ message: { content: 'local answer' } }] },
+    }))
+    const result = await routeInference({ systemPrompt: 'S', userMessage: 'U', userAccessToken: userSession })
+    expect(result).toMatchObject({ backend: 'ollama', model: 'local-model', content: 'local answer', fallback_count: 1 })
+    expect(fetchMock.mock.calls.map(call => String(call[0]))).toEqual([
+      'http://localhost:7890/inference', 'http://localhost:11434/v1/chat/completions',
+    ])
+  })
+})

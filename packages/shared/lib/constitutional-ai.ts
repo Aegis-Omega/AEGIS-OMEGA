@@ -18,7 +18,14 @@ import { routeInference, type BackendType } from './inference-router.js'
 
 export type { BackendType }
 
-export interface DashScopeCallOpts {
+/** Optional routing inputs scoped to one call. */
+export interface ConstitutionalInferenceSelection {
+  backend?: BackendType
+  /** Current Supabase Auth session; passed only to the inference router. */
+  userAccessToken?: string
+}
+
+export interface DashScopeCallOpts extends ConstitutionalInferenceSelection {
   systemPrompt: string
   userMessage: string
   defaultModel?: string
@@ -160,6 +167,8 @@ export async function callConstitutional<T>(
     systemPrompt: opts.systemPrompt,
     userMessage: opts.userMessage,
     ...(opts.defaultModel !== undefined ? { model: opts.defaultModel } : {}),
+    ...(opts.backend !== undefined ? { backend: opts.backend } : {}),
+    ...(opts.userAccessToken !== undefined ? { userAccessToken: opts.userAccessToken } : {}),
   })
 
   // Parse JSON response — same logic as callDashScope

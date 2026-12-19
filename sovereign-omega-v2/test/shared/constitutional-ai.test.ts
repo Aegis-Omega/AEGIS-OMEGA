@@ -188,3 +188,82 @@ describe('audit record determinism', () => {
     expect(r1.audit.response_hash).not.toBe(r2.audit.response_hash)
   })
 })
+
+describe('per-call inference selection and session forwarding', () => {
+  for (const backend of ['openai-compat', 'azure-openai', 'nebius-token-factory', 'dashscope'] as const) {
+    it(`forwards an explicit ${backend} selection and its current session`, async () => {
+      mockRoute.mockReturnValue(makeRouteResponse('{"ok":true}', backend))
+      const result = await callConstitutional({
+        systemPrompt: 'S', userMessage: 'U', defaultModel: 'local-model',
+        backend, userAccessToken: 'fixture.current-session.signature',
+      })
+      expect(mockRoute).toHaveBeenCalledExactlyOnceWith({
+        systemPrompt: 'S', userMessage: 'U', model: 'local-model',
+        backend, userAccessToken: 'fixture.current-session.signature',
+      })
+      expect(result.audit.backend).toBe(backend)
+    })
+  }
+
+  it('leaves the router default unchanged when no selection or session is supplied', async () => {
+    mockRoute.mockReturnValue(makeRouteResponse('{"ok":true}', 'cl-psi'))
+    await callConstitutional({ systemPrompt: 'S', userMessage: 'U' })
+    expect(mockRoute).toHaveBeenCalledExactlyOnceWith({ systemPrompt: 'S', userMessage: 'U' })
+  })
+
+  it('copies only the declared request fields instead of spreading caller options', async () => {
+    mockRoute.mockReturnValue(makeRouteResponse('{"ok":true}', 'openai-compat'))
+    const options = {
+      systemPrompt: 'S', userMessage: 'U', backend: 'openai-compat' as const,
+      userAccessToken: 'fixture.current-session.signature',
+      apiKey: 'must-not-forward', provider: 'dashscope', otherMetadata: 'private',
+    }
+    await callConstitutional(options)
+    expect(mockRoute).toHaveBeenCalledExactlyOnceWith({
+      systemPrompt: 'S', userMessage: 'U', backend: 'openai-compat',
+      userAccessToken: 'fixture.current-session.signature',
+    })
+  })
+
+  it('does not reuse a previous call selection or session', async () => {
+    mockRoute.mockReturnValue(makeRouteResponse('{"ok":true}', 'openai-compat'))
+    await callConstitutional({ systemPrompt: 'S', userMessage: 'U',
+      backend: 'openai-compat', userAccessToken: 'fixture.current-session.signature' })
+    mockRoute.mockReturnValue(makeRouteResponse('{"ok":true}', 'cl-psi'))
+    await callConstitutional({ systemPrompt: 'S', userMessage: 'U2' })
+    expect(mockRoute).toHaveBeenNthCalledWith(2, { systemPrompt: 'S', userMessage: 'U2' })
+  })
+
+  it('does not include the session in result fields, persisted ledger, or audit hashes', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1_800_000_000_000)
+    try {
+      mockRoute.mockReturnValue(makeRouteResponse('{"ok":true}', 'openai-compat'))
+      const first = await callConstitutional({ systemPrompt: 'S', userMessage: 'U',
+        backend: 'openai-compat', userAccessToken: 'fixture.first-session.signature' })
+      const firstLedger = localStorage.getItem('aegis_constitutional_ledger_v1')!
+      expect(Object.keys(JSON.parse(firstLedger)).sort()).toEqual([
+        'approved_calls', 'chain_hash', 'timestamp_ms', 'total_calls',
+      ])
+      expect(JSON.stringify([first, getSessionAuditState(), firstLedger])).not.toContain('fixture.first-session.signature')
+      expect(first.audit).not.toHaveProperty('userAccessToken')
+
+      clearConstitutionalLedger()
+      const second = await callConstitutional({ systemPrompt: 'S', userMessage: 'U',
+        backend: 'openai-compat', userAccessToken: 'fixture.second-session.signature' })
+      expect(second.audit).toEqual(first.audit)
+      expect(localStorage.getItem('aegis_constitutional_ledger_v1')).toBe(firstLedger)
+      expect(JSON.stringify([second, getSessionAuditState()])).not.toContain('fixture.second-session.signature')
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
+  it('does not create a successful audit entry when the selected route is denied', async () => {
+    mockRoute.mockRejectedValueOnce(new Error('openai requires a Supabase Auth user session'))
+    await expect(callConstitutional({ systemPrompt: 'S', userMessage: 'U', backend: 'openai-compat' }))
+      .rejects.toThrow(/session/)
+    expect(getSessionAuditState().total_calls).toBe(0)
+    expect(localStorage.getItem('aegis_constitutional_ledger_v1')).toBeNull()
+    expect(mockRoute).toHaveBeenCalledTimes(1)
+  })
+})

@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import * as ts from 'typescript'
 import {
@@ -7,7 +9,10 @@ import {
 } from '../../../supabase/functions/_shared/nebius-auth.ts'
 
 const jwt = 'Bearer header.payload.signature'
-const agentSource = readFileSync(new URL('../../../supabase/functions/agent/index.ts', import.meta.url), 'utf8')
+// Resolve the actual handler through Node, without Vite's browser asset transform.
+const agentSource = readFileSync(
+  resolve(dirname(fileURLToPath(import.meta.url)), '../../../supabase/functions/agent/index.ts'), 'utf8',
+)
 
 describe('AEGIS paid agent endpoint source-bound auth boundary', () => {
   it('runs the existing JWT+explicit operator allowlist before inference or purchase access', () => {

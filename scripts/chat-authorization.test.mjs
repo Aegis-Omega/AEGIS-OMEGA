@@ -16,14 +16,14 @@ const defaults={SUPABASE_URL:'https://auth.invalid',SUPABASE_SERVICE_ROLE_KEY:'S
   AZURE_OPENAI_ENDPOINT:'https://azure.invalid',AZURE_OPENAI_API_KEY:'SYNTHETIC',AZURE_OPENAI_DEPLOYMENT:'fixture',
   CHAT_UPSTREAM_TIMEOUT_MS:'10'};
 async function invoke(provider,options={}){
-  const events=[],upstream=[],logs=[];
+  const events=[],upstream=[],vault=[],logs=[];
   let handler;
   const env={...defaults,...options.env};
   const read=path=>readFileSync(resolve(root,prefix+path),'utf8');
-  const helpers=['_shared/nebius-auth.ts','_shared/nebius-budget.ts','_shared/nebius-endpoint.ts','_shared/chat-provider-gate.ts','_shared/http.ts']
+  const helpers=['_shared/nebius-auth.ts','_shared/nebius-budget.ts','_shared/nebius-endpoint.ts','_shared/chat-provider-gate.ts','_shared/http.ts','_shared/openai-key.ts']
     .filter(path=>existsSync(resolve(root,prefix+path))).map(read).join('\n');
   const code=stripTypeScriptTypes((helpers+'\n'+read('chat/index.ts')).replace(/^import .*$/gm,'').replace(/^export /gm,''));
-  const sandbox={Request,Response,URL,AbortController,setTimeout,clearTimeout,
+  const sandbox={Request,Response,URL,AbortController,AbortSignal,setTimeout,clearTimeout,
     CORS:{},console:{error:(...args)=>logs.push(args)},
     Deno:{env:{get:key=>env[key]},serve:fn=>{handler=fn;}},
     createClient:()=>({
@@ -36,8 +36,16 @@ async function invoke(provider,options={}){
         throw Error('Unexpected RPC '+name);
       },
     }),
-    fetch:async(url,init)=>{events.push('upstream');upstream.push({url,init});
+    fetch:async(url,init)=>{
+      if(new URL(url).pathname==='/rest/v1/rpc/get_provider_secret_v1'){
+        events.push('vault');vault.push({url,init});
+        if(options.vaultThrows)throw Error('PRIVATE_VAULT_EXCEPTION');
+        return new Response(options.vaultError?'PRIVATE_VAULT_BODY':JSON.stringify(options.vaultValue??null),{status:options.vaultError?503:200});
+      }
+      events.push('upstream');upstream.push({url,init});
       if(options.waitForAbort)return new Promise((_,reject)=>init.signal?.addEventListener('abort',()=>reject(Error('ABORTED')),{once:true}));
+      if(options.invalidJson)return new Response('PRIVATE_INVALID_JSON');
+      if(Object.hasOwn(options,'providerBody'))return new Response(JSON.stringify(options.providerBody));
       return new Response(options.upstreamError?'PRIVATE_UPSTREAM_TEXT':JSON.stringify({choices:[{message:{content:'fixture reply'}}]}),{status:options.upstreamError?500:200});},
   };
   new vm.Script(code).runInContext(vm.createContext(sandbox),{timeout:1000});
@@ -45,7 +53,7 @@ async function invoke(provider,options={}){
   if(options.authorization!==null)headers.Authorization=options.authorization||'Bearer '+token;
   const req=new Request('https://handler.invalid/chat',{method:'POST',headers,body:JSON.stringify({message:'fixture message',provider,...options.body})});
   const response=await handler(req);
-  return {status:response.status,body:await response.json(),events,upstream,logs};
+  return {status:response.status,body:await response.json(),events,upstream,vault,logs};
 }
 for(const provider of ['dashscope','openai','azure','nebius']){
   for(const [label,opts] of [
@@ -58,6 +66,9 @@ for(const provider of ['dashscope','openai','azure','nebius']){
   });
   test(provider+': approved verified user retains exact provider',async()=>{
     const r=await invoke(provider);assert.equal(r.body.reply,'fixture reply');assert.equal(r.upstream.length,1);
+    assert.equal(r.body.status,'succeeded');
+    assert.equal(r.body.provider,{dashscope:'dashscope',openai:'openai',azure:'azure-openai',nebius:'nebius-token-factory'}[provider]);
+    assert.equal(Object.hasOwn(r.body,'error'),false);
     assert.equal(r.events[0],'auth');assert.equal(r.events.at(-1),'upstream');
     const host=new URL(r.upstream[0].url).hostname;
     assert.equal(host,{dashscope:'dashscope-intl.aliyuncs.com',openai:'api.openai.com',azure:'azure.invalid',nebius:'api.tokenfactory.nebius.com'}[provider]);
@@ -96,4 +107,64 @@ test('upstream error text stays out of logs',async()=>{
 });
 test('outbound request is aborted within configured timeout',{timeout:500},async()=>{
   const r=await invoke('openai',{waitForAbort:true});assert.equal(r.upstream.length,1);assert.equal(r.upstream[0].init.signal.aborted,true);
+  assert.equal(r.body.status,'error');assert.equal(r.body.provider,'openai');
 });
+
+test('OpenAI resolves the existing Vault record only after verified caller and mesh',async()=>{
+  const key='SYNTHETIC_VAULT_KEY';
+  const r=await invoke('openai',{env:{OPENAI_API_KEY:''},vaultValue:key});
+  assert.deepEqual(r.events,['auth','get_provider_runtime_candidate_v1','vault','upstream']);
+  assert.equal(r.vault.length,1);assert.equal(r.upstream.length,1);
+  assert.deepEqual(JSON.parse(r.vault[0].init.body),{p_name:'AEGIS Supabase Gateway'});
+  assert.equal(r.vault[0].init.redirect,'error');assert.equal(r.vault[0].init.cache,'no-store');
+  assert.ok(r.vault[0].init.signal);
+  assert.equal(r.upstream[0].init.headers.Authorization,'Bearer '+key);
+  assert.equal(r.body.status,'succeeded');assert.equal(r.body.provider,'openai');
+  assert.equal(JSON.stringify([r.body,r.logs]).includes(key),false);
+});
+
+for(const [label,options] of [
+  ['anonymous',{authorization:null}],
+  ['unapproved user',{user:'other'}],
+  ['Auth failure',{authThrows:true}],
+  ['mesh denial',{noCandidate:true}],
+  ['disabled',{env:{CHAT_ENABLE_OPENAI:'false'}}],
+  ['no model',{env:{OPENAI_MODEL:''}}],
+])test('OpenAI '+label+' never reads Vault or invokes a model',async()=>{
+  const r=await invoke('openai',{...options,env:{OPENAI_API_KEY:'',...options.env},vaultValue:'SYNTHETIC_VAULT_KEY'});
+  assert.notEqual(r.body.status,'succeeded');assert.equal(r.vault.length,0);assert.equal(r.upstream.length,0);
+});
+
+test('OpenAI environment credential retains precedence without reading Vault',async()=>{
+  const r=await invoke('openai',{vaultValue:'UNUSED_VAULT_KEY'});
+  assert.equal(r.body.status,'succeeded');assert.equal(r.vault.length,0);
+  assert.equal(r.upstream[0].init.headers.Authorization,'Bearer SYNTHETIC');
+});
+
+for(const [label,options] of [
+  ['null',{vaultValue:null}],['blank',{vaultValue:'  '}],['object',{vaultValue:{key:'SYNTHETIC'}}],
+  ['array',{vaultValue:['SYNTHETIC']}],['HTTP failure',{vaultError:true}],['transport failure',{vaultThrows:true}],
+])test('OpenAI unusable Vault '+label+' denies without inference or disclosure',async()=>{
+  const r=await invoke('openai',{...options,env:{OPENAI_API_KEY:''}});
+  assert.equal(r.body.status,'unavailable');assert.equal(r.body.provider_status,'unconfigured');
+  assert.equal(r.body.provider,'openai');assert.equal(r.upstream.length,0);assert.equal(r.vault.length,1);
+  assert.equal(JSON.stringify([r.body,r.logs]).includes('PRIVATE_VAULT'),false);
+});
+
+for(const provider of ['openai','azure','nebius','dashscope']){
+  const canonical={openai:'openai',azure:'azure-openai',nebius:'nebius-token-factory',dashscope:'dashscope'}[provider];
+  for(const body of [null,{}, {choices:[]}, {choices:[{message:{content:''}}]},
+    {choices:[{message:{content:'   '}}]}, {choices:[{message:{content:{text:'invalid'}}}]}]){
+    test(provider+': invalid response is an explicit error '+JSON.stringify(body),async()=>{
+      const r=await invoke(provider,{providerBody:body});
+      assert.equal(r.body.status,'error');assert.equal(r.body.provider,canonical);
+      assert.equal(r.body.provider_status,'invalid_response');assert.equal(r.upstream.length,1);
+      assert.equal(Object.hasOwn(r.body,'model'),false);
+    });
+  }
+  test(provider+': malformed JSON is an error without retry or private-body logging',async()=>{
+    const r=await invoke(provider,{invalidJson:true});
+    assert.equal(r.body.status,'error');assert.equal(r.body.provider,canonical);assert.equal(r.upstream.length,1);
+    assert.equal(JSON.stringify([r.body,r.logs]).includes('PRIVATE_INVALID_JSON'),false);
+  });
+}

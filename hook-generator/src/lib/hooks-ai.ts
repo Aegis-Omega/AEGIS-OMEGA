@@ -1,4 +1,4 @@
-import { callConstitutional } from '@shared/lib/constitutional-ai'
+import { callConstitutional, type ConstitutionalInferenceSelection } from '@shared/lib/constitutional-ai'
 
 export type Platform = 'TikTok' | 'YouTube Shorts' | 'Instagram Reels' | 'All platforms'
 export type Tone = 'Entertaining' | 'Educational' | 'Controversial' | 'Inspirational' | 'Relatable'
@@ -47,7 +47,7 @@ Then output ONLY valid JSON (no markdown, no explanation outside JSON):
 
 Generate exactly 15 hooks, ranked by viral potential (score 1-10, use one decimal place). Vary the hook types — no more than 3 hooks of the same type.`
 
-export async function generateHooks(input: HookInput): Promise<HookResult[]> {
+export async function generateHooks(input: HookInput, selection?: ConstitutionalInferenceSelection): Promise<HookResult[]> {
   const userMessage = `
 Niche: ${input.niche}
 Platform: ${input.platform}
@@ -55,7 +55,12 @@ Topic: ${input.topic}
 Tone: ${input.tone}
 `.trim()
 
-  const constitutional = await callConstitutional<unknown>({ systemPrompt: SYSTEM_PROMPT, userMessage })
+  const constitutional = await callConstitutional<unknown>({
+    systemPrompt: SYSTEM_PROMPT,
+    userMessage,
+    ...(selection?.backend !== undefined ? { backend: selection.backend } : {}),
+    ...(selection?.userAccessToken !== undefined ? { userAccessToken: selection.userAccessToken } : {}),
+  })
   const parsed = constitutional.data
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
     const obj = parsed as Record<string, unknown>

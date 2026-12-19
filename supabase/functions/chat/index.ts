@@ -1,6 +1,7 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 import { CORS } from '../_shared/cors.ts'
 import { fetchWithTimeout } from '../_shared/http.ts'
+import { loadOpenAIApiKey } from '../_shared/openai-key.ts'
 import { authorizeNebiusCaller, isNebiusRequestBounded, logNebiusUpstreamFailure } from '../_shared/nebius-auth.ts'
 import { reserveNebiusAttempt } from '../_shared/nebius-budget.ts'
 import { getNebiusChatUrl } from '../_shared/nebius-endpoint.ts'
@@ -8,7 +9,6 @@ import { routeChatProviderV1 } from '../_shared/chat-provider-gate.ts'
 
 const DASHSCOPE_API_KEY_ENV = Deno.env.get('DASHSCOPE_API_KEY') ?? ''
 const DASHSCOPE_URL = 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions'
-const OPENAI_API_KEY = Deno.env.get('OPENAI_API_KEY') ?? ''
 const OPENAI_URL = 'https://api.openai.com/v1/chat/completions'
 // OPENAI_MODEL is REQUIRED for the OpenAI provider — no hardcoded default, since
 // an invalid/guessed model id would be rejected by the paid backend. If unset,
@@ -70,8 +70,9 @@ async function loadDashScopeApiKey(): Promise<string> {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
-  if (req.method !== 'POST') return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: CORS })
+  if (req.method !== 'POST') return new Response(JSON.stringify({ status: 'error', error: 'Method not allowed' }), { status: 405, headers: CORS })
 
+  let resolvedProvider: string | null = null
   try {
     const { message, history = [], system = DEFAULT_SYSTEM, provider = 'dashscope' } = await req.json() as {
       message: string
@@ -81,7 +82,7 @@ Deno.serve(async (req) => {
     }
 
     if (typeof message !== 'string' || !message.trim()) {
-      return new Response(JSON.stringify({ error: 'message required' }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } })
+      return new Response(JSON.stringify({ status: 'error', error: 'message required' }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } })
     }
 
     // Route the requested provider exactly. Never substitute DashScope when
@@ -93,11 +94,12 @@ Deno.serve(async (req) => {
     })
     if (route.outcome === 'DENIED') {
       if (route.denial_code === 'INVALID_PROVIDER') {
-        return new Response(JSON.stringify({ error: 'unsupported provider' }), {
+        return new Response(JSON.stringify({ status: 'error', error: 'unsupported provider' }), {
           status: 400, headers: { ...CORS, 'Content-Type': 'application/json' },
         })
       }
       return new Response(JSON.stringify({
+        status: 'unavailable',
         error: 'AI unavailable',
         reply: 'The requested AI provider is disabled. No alternative provider was called.',
         provider_status: 'disabled',
@@ -106,11 +108,12 @@ Deno.serve(async (req) => {
         status: 200, headers: { ...CORS, 'Content-Type': 'application/json' },
       })
     }
+    resolvedProvider = route.provider_id
 
     // Validate the complete caller-controlled structure BEFORE history.filter:
     // malformed/oversized history must not throw before the auth gate.
     if (!isNebiusRequestBounded(message, system, history)) {
-      return new Response(JSON.stringify({ error: 'Chat request exceeds server input limits' }), {
+      return new Response(JSON.stringify({ status: 'error', provider: resolvedProvider, error: 'Chat request exceeds server input limits' }), {
         status: 413, headers: { ...CORS, 'Content-Type': 'application/json' },
       })
     }
@@ -131,6 +134,8 @@ Deno.serve(async (req) => {
     if (!supabaseUrl || !serviceRoleKey) {
       console.error('Provider Mesh gate unavailable: Supabase runtime credentials missing')
       return new Response(JSON.stringify({
+        status: 'unavailable',
+        provider: providerId,
         error: 'AI unavailable',
         reply: "I'm having trouble connecting right now. Try again in a moment.",
         provider_status: 'mesh_unavailable',
@@ -154,7 +159,7 @@ Deno.serve(async (req) => {
       },
     )
     if (!authorizedChat) {
-      return new Response(JSON.stringify({ error: 'Chat requires an approved authenticated user' }), {
+      return new Response(JSON.stringify({ status: 'error', provider: providerId, error: 'Chat requires an approved authenticated user' }), {
         status: 401, headers: { ...CORS, 'Content-Type': 'application/json' },
       })
     }
@@ -175,13 +180,13 @@ Deno.serve(async (req) => {
         },
       )
       if (!authorized) {
-        return new Response(JSON.stringify({ error: 'Nebius requires an approved authenticated user' }), {
+        return new Response(JSON.stringify({ status: 'error', provider: providerId, error: 'Nebius requires an approved authenticated user' }), {
           status: 401,
           headers: { ...CORS, 'Content-Type': 'application/json' },
         })
       }
       if (!isNebiusRequestBounded(message, system, history)) {
-        return new Response(JSON.stringify({ error: 'Nebius request exceeds server input limits' }), {
+        return new Response(JSON.stringify({ status: 'error', provider: providerId, error: 'Nebius request exceeds server input limits' }), {
           status: 413,
           headers: { ...CORS, 'Content-Type': 'application/json' },
         })
@@ -207,6 +212,7 @@ Deno.serve(async (req) => {
         console.error('Provider Mesh candidate lookup failed:', candidateError.message)
       }
       return new Response(JSON.stringify({
+        status: 'unavailable',
         error: 'AI unavailable',
         reply: "I'm having trouble connecting right now. Try again in a moment.",
         provider_status: candidateError ? 'mesh_error' : 'not_observed_available',
@@ -217,10 +223,14 @@ Deno.serve(async (req) => {
       })
     }
 
-    // OpenAI and Nebius require explicit models — never send guessed model ids.
-    if (useOpenAI && (!OPENAI_MODEL.trim() || !OPENAI_API_KEY.trim())) {
+    // Resolve the existing Vault record only after verified-user and mesh gates.
+    // A missing model must not cause a credential lookup or guessed inference.
+    const openAIApiKey = useOpenAI && OPENAI_MODEL.trim()
+      ? (await loadOpenAIApiKey({ getEnv: (name) => Deno.env.get(name), fetch })).apiKey
+      : ''
+    if (useOpenAI && (!OPENAI_MODEL.trim() || !openAIApiKey)) {
       console.error('OpenAI provider requires an explicit model and credential')
-      return new Response(JSON.stringify({ error: 'AI unavailable', provider_status: 'unconfigured', reply: "I'm having trouble connecting right now. Try again in a moment." }), {
+      return new Response(JSON.stringify({ status: 'unavailable', provider: providerId, error: 'AI unavailable', provider_status: 'unconfigured', reply: "I'm having trouble connecting right now. Try again in a moment." }), {
         status: 200, headers: { ...CORS, 'Content-Type': 'application/json' },
       })
     }
@@ -228,6 +238,8 @@ Deno.serve(async (req) => {
     if (useNebius && !NEBIUS_URL) {
       // Deny before budget reservation or credential-bearing fetch.
       return new Response(JSON.stringify({
+        status: 'unavailable',
+        provider: providerId,
         error: 'Unapproved Nebius Token Factory endpoint',
         provider_status: 'invalid_endpoint',
       }), {
@@ -237,14 +249,14 @@ Deno.serve(async (req) => {
 
     if (useNebius && (!NEBIUS_MODEL || !NEBIUS_API_KEY)) {
       console.error('Nebius error: NEBIUS_MODEL and NEBIUS_API_KEY must be set')
-      return new Response(JSON.stringify({ error: 'AI unavailable', reply: "I'm having trouble connecting right now. Try again in a moment." }), {
+      return new Response(JSON.stringify({ status: 'unavailable', provider: providerId, error: 'AI unavailable', provider_status: 'unconfigured', reply: "I'm having trouble connecting right now. Try again in a moment." }), {
         status: 200, headers: { ...CORS, 'Content-Type': 'application/json' },
       })
     }
 
     if (useAzure && (!AZURE_OPENAI_ENDPOINT || !AZURE_OPENAI_DEPLOYMENT || !AZURE_OPENAI_API_KEY)) {
       console.error('Azure OpenAI error: AZURE_OPENAI_ENDPOINT, AZURE_OPENAI_DEPLOYMENT and AZURE_OPENAI_API_KEY must be set')
-      return new Response(JSON.stringify({ error: 'AI unavailable', reply: "I'm having trouble connecting right now. Try again in a moment." }), {
+      return new Response(JSON.stringify({ status: 'unavailable', provider: providerId, error: 'AI unavailable', provider_status: 'unconfigured', reply: "I'm having trouble connecting right now. Try again in a moment." }), {
         status: 200, headers: { ...CORS, 'Content-Type': 'application/json' },
       })
     }
@@ -255,7 +267,7 @@ Deno.serve(async (req) => {
 
     if (!useOpenAI && !useNebius && !useAzure && !dashScopeApiKey) {
       console.error('DashScope error: no environment or Vault credential is configured')
-      return new Response(JSON.stringify({ error: 'AI unavailable', reply: "I'm having trouble connecting right now. Try again in a moment." }), {
+      return new Response(JSON.stringify({ status: 'unavailable', provider: providerId, error: 'AI unavailable', provider_status: 'unconfigured', reply: "I'm having trouble connecting right now. Try again in a moment." }), {
         status: 200, headers: { ...CORS, 'Content-Type': 'application/json' },
       })
     }
@@ -269,10 +281,11 @@ Deno.serve(async (req) => {
     if (useNebius) {
       // Single durable reservation before any potentially billable request.
       // Missing RPC, exhausted cap or database failure MUST deny the call.
-      const reserved = await reserveNebiusAttempt(() =>
+      const reserved = await reserveNebiusAttempt(async () =>
         providerMesh.rpc('reserve_nebius_inference_attempt_v1'))
       if (!reserved) {
         return new Response(JSON.stringify({
+          status: 'unavailable',
           error: 'Nebius funded attempt budget unavailable or exhausted',
           provider_status: 'budget_denied',
           provider: 'nebius-token-factory',
@@ -293,7 +306,7 @@ Deno.serve(async (req) => {
           ? { 'api-key': AZURE_OPENAI_API_KEY }
           : {
               'Authorization': `Bearer ${useOpenAI
-                ? OPENAI_API_KEY
+                ? openAIApiKey
                 : useNebius
                   ? NEBIUS_API_KEY
                   : dashScopeApiKey}`,
@@ -330,24 +343,34 @@ Deno.serve(async (req) => {
         // bodies, which may contain prompts or credential fragments.
         console.error('Chat upstream HTTP failure', resp.status)
       }
-      return new Response(JSON.stringify({ error: 'AI unavailable', reply: "I'm having trouble connecting right now. Try again in a moment." }), {
+      return new Response(JSON.stringify({ status: 'error', provider: providerId, provider_status: 'upstream_error', error: 'AI unavailable', reply: "I'm having trouble connecting right now. Try again in a moment." }), {
         status: 200, headers: { ...CORS, 'Content-Type': 'application/json' },
       })
     }
 
     const data = await resp.json()
-    const reply = data.choices?.[0]?.message?.content ?? "Sorry, I didn't get a response."
+    const reply: unknown = data?.choices?.[0]?.message?.content
+    if (typeof reply !== 'string' || !reply.trim()) {
+      return new Response(JSON.stringify({
+        status: 'error',
+        provider: providerId,
+        provider_status: 'invalid_response',
+        error: 'AI unavailable',
+        reply: "The provider did not return a valid response.",
+      }), { status: 200, headers: { ...CORS, 'Content-Type': 'application/json' } })
+    }
 
     // Report the model/deployment actually used so callers (inference-router)
     // record real provenance instead of a client-side guess.
     const usedModel = useAzure ? AZURE_OPENAI_DEPLOYMENT : useOpenAI ? OPENAI_MODEL : useNebius ? NEBIUS_MODEL : 'qwen-plus'
 
-    return new Response(JSON.stringify({ reply, model: usedModel }), {
+    return new Response(JSON.stringify({ status: 'succeeded', provider: providerId, reply, model: usedModel }), {
       headers: { ...CORS, 'Content-Type': 'application/json' },
     })
-  } catch (e) {
-    console.error('chat function error:', e)
-    return new Response(JSON.stringify({ reply: "Something went wrong. Please try again." }), {
+  } catch {
+    // Exceptions can contain response fragments; expose no provider body or key.
+    console.error('chat function failed')
+    return new Response(JSON.stringify({ status: 'error', provider: resolvedProvider, error: 'AI unavailable', reply: "Something went wrong. Please try again." }), {
       status: 200, headers: { ...CORS, 'Content-Type': 'application/json' },
     })
   }

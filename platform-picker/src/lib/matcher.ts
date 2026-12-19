@@ -1,4 +1,4 @@
-import { callConstitutional } from '@shared/lib/constitutional-ai'
+import { callConstitutional, type ConstitutionalInferenceSelection } from '@shared/lib/constitutional-ai'
 export type { ConstitutionalResult } from '@shared/lib/constitutional-ai'
 
 const PLATFORMS = ['TikTok', 'YouTube Shorts', 'Instagram Reels', 'Snapchat Spotlight'] as const
@@ -54,7 +54,7 @@ export interface RankedResult {
   latency_ms?: number
 }
 
-export async function rankPlatforms(input: MatcherInput): Promise<RankedResult> {
+export async function rankPlatforms(input: MatcherInput, selection?: ConstitutionalInferenceSelection): Promise<RankedResult> {
   const userMessage = `
 Niche: ${input.niche}
 Content style: ${input.content_style}
@@ -64,7 +64,12 @@ Monetisation goal: ${input.monetisation_goal}
 Current following size: ${input.current_following}
 `.trim()
 
-  const constitutional = await callConstitutional<unknown>({ systemPrompt: SYSTEM_PROMPT, userMessage })
+  const constitutional = await callConstitutional<unknown>({
+    systemPrompt: SYSTEM_PROMPT,
+    userMessage,
+    ...(selection?.backend !== undefined ? { backend: selection.backend } : {}),
+    ...(selection?.userAccessToken !== undefined ? { userAccessToken: selection.userAccessToken } : {}),
+  })
   const parsed = constitutional.data
 
   let rankings: PlatformRanking[]

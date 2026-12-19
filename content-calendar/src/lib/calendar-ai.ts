@@ -1,4 +1,4 @@
-import { callConstitutional } from '@shared/lib/constitutional-ai'
+import { callConstitutional, type ConstitutionalInferenceSelection } from '@shared/lib/constitutional-ai'
 
 export interface CalendarInput {
   niche: string
@@ -46,7 +46,7 @@ Then output ONLY valid JSON (no markdown, no explanation outside JSON):
 
 Generate exactly 4 weeks. Each week should have posts matching the creator's posting frequency. Vary formats — no more than 40% of posts should use the same format.`
 
-export async function generateCalendar(input: CalendarInput): Promise<WeekPlan[]> {
+export async function generateCalendar(input: CalendarInput, selection?: ConstitutionalInferenceSelection): Promise<WeekPlan[]> {
   const userMessage = `
 Niche: ${input.niche}
 Platforms: ${input.platforms}
@@ -59,6 +59,8 @@ Content pillar 3: ${input.pillar3}
   const constitutional = await callConstitutional<{ weeks?: WeekPlan[] } | WeekPlan[]>({
     systemPrompt: SYSTEM_PROMPT,
     userMessage,
+    ...(selection?.backend !== undefined ? { backend: selection.backend } : {}),
+    ...(selection?.userAccessToken !== undefined ? { userAccessToken: selection.userAccessToken } : {}),
   })
   const parsed = constitutional.data
   const weeks: WeekPlan[] = Array.isArray(parsed) ? parsed : (parsed.weeks ?? [])

@@ -102,7 +102,7 @@ describe('Azure DevOps exact-source pipeline + timeline evidence adapter',()=>{
       ['2026-10-31T06:00:00.0009Z','2026-10-31T06:00:00.0001Z'],
       ['2026-10-31T06:00:00.123456Z','2026-10-31T06:00:00.123455Z'],
       ['2026-10-31T06:00:00.123456789Z','2026-10-31T06:00:00.123456788Z'],
-    ]) {
+    ] as const) {
       await expect(observe({job_started_at:start,job_finished_at:finish}))
         .rejects.toThrow('job_finished_at')
     }
