@@ -41,10 +41,32 @@ This is a proposal; it has not been written to the ledger.
   needed for the compact-smooth class.
 - `WEIL_CLASS_SHELL_SUMMABILITY` is closed for `WeilCompactSmoothGV1`.
 - Still open:
-  - `AUTOCORRELATION_COMPACT_SMOOTH_BRIDGE`, needed to reach the actual Weil autocorrelation object;
-  - `EXPLICIT_FORMULA_THEOREM`;
-  - `WEIL_CRITERION_BRIDGE`;
+  - `WEIL_CRITERION_BRIDGE` (positivity / `FinalSignResidualV1`);
   - `RH_EQUIVALENCE`;
   - `RH`.
-- Next minimal theorem: transport cubic shell decay (or any decay with exponent `> 5/2`) to
-  the actual autocorrelation object.
+- `AUTOCORRELATION_COMPACT_SMOOTH_BRIDGE` and `EXPLICIT_FORMULA_THEOREM`: see the join below.
+
+## Join with the V10 explicit formulas (`AstraRouteCExplicitFormulaJoinV1.lean`)
+
+The fork job (run 37099975406, job 111137438792, head `4153c57a`) compiled
+`WeilExplicitFormulaV10` and `WeilAutocorrelationExplicitFormulaV10` from source. This module
+imports both, plus route C, and checks the join with `lean --trust=0`:
+
+| theorem | content |
+|---|---|
+| `weil_compact_smooth_explicit_formula_hasSum_v1` | `HasSum` of the zero series to `M(0)+M(1)-RHS` |
+| `weil_compact_smooth_explicit_formula_height_limit_v1` | symmetric height limit equals that value |
+| `autocorrelation_explicit_formula_hasSum_v1` | moment-zero autocorrelation: `HasSum` to `-RHS` |
+| `autocorrelation_explicit_formula_height_limit_v1` | same as a height limit |
+
+Each one has `#print axioms` = `[propext, Classical.choice, Quot.sound]`.
+Source sha256: `200726e5044461a448eee1c9cb8ce12838df79157f02b51a641959e38cb06b7e`.
+
+The tree already contains a proof of zero-series summability:
+`ZeroCountingMellinSummabilityV1.weil_compact_smooth_zero_summable_v1`, via the provider's
+inverse-square summability. V10 uses it. Route C is therefore an independent second proof, not
+the only one. The join only states the explicit formula as `HasSum`, so the `tsum` is not a
+junk value. Compact-smoothness of the autocorrelation comes from
+`WeilAutocorrelationCompactSmoothV1`.
+
+Still open: positivity of the zero quadratic (`FinalSignResidualV1`), the Weil criterion, and RH.
