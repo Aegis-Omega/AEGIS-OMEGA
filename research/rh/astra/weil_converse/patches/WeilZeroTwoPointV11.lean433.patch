@@ -1,0 +1,59 @@
+--- a/WeilZeroTwoPointV11.lean
++++ b/WeilZeroTwoPointV11.lean
+@@ -128,6 +128,7 @@
+         |d| / 2 := by
+     simp only [Complex.mul_re, Complex.sub_re, Complex.ofReal_re,
+       Complex.ofReal_im, mul_zero, sub_zero]
++    norm_num
+     have habs : |rho.1.re - 1 / 2| ≤ (1 / 2 : ℝ) := by
+       rw [abs_le]
+       constructor <;> linarith [hs.1, hs.2]
+@@ -144,6 +145,7 @@
+     unfold WeilZeroTranslationFactorV11 C
+     rw [Complex.norm_exp]
+     exact Real.exp_le_exp.mpr hre
++  rw [mul_comm C]
+   exact mul_le_mul_of_nonneg_left hfactor (norm_nonneg _)
+ 
+ /-- Canonical translated zero kernel. -/
+@@ -162,8 +164,10 @@
+         (((1 - conj rho.1) - (1 / 2 : ℂ)) * (d : ℂ))) =
+       WeilZeroTranslationFactorV11 rho (-d) := by
+   unfold WeilZeroTranslationFactorV11
+-  rw [map_exp]
++  rw [← Complex.exp_conj]
+   congr 1
++  simp only [map_mul, map_sub, map_one, Complex.conj_conj, Complex.conj_ofReal, map_div₀,
++    map_ofNat]
+   push_cast
+   ring
+ 
+@@ -184,8 +188,12 @@
+     mellin_twoPointTranslate_v11,
+     map_mul, map_add, map_one, map_mul,
+     reflected_translation_factor_v11]
+-  unfold WeilZeroTranslationFactorV11
+-  ring
++  have hE : WeilZeroTranslationFactorV11 rho d * WeilZeroTranslationFactorV11 rho (-d) = 1 := by
++    unfold WeilZeroTranslationFactorV11
++    rw [← Complex.exp_add]; push_cast; ring_nf; simp
++  unfold WeilZeroTranslationFactorV11 at hE ⊢
++  linear_combination ((analyticOrderNatAt riemannZeta rho.1 : ℂ) * c * conj c *
++    mellin g.1 rho.1 * conj (mellin g.1 (1 - conj rho.1))) * hE
+ 
+ /-- Canonical zero quadratic of a two-point translated packet. -/
+ theorem twoPoint_zero_quadratic_expansion_v11
+@@ -244,12 +252,7 @@
+         have h1 := hbase.mul_left (1 + c * conj c)
+         have h2 := hd.mul_left c
+         have h3 := hnd.mul_left (conj c)
+-        rw [← h1.tsum_add (h2.add h3), ← h2.tsum_add h3]
+-        apply tsum_congr
+-        intro rho
+-        ring
+-    _ = _ := by
+-      rfl
++        rw [← h1.tsum_add h2, ← (h1.add h2).tsum_add h3]
+ 
+ end AEGIS.WeilZeroTwoPointV11
+ 
