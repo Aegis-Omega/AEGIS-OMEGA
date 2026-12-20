@@ -70,3 +70,16 @@ junk value. Compact-smoothness of the autocorrelation comes from
 `WeilAutocorrelationCompactSmoothV1`.
 
 Still open: positivity of the zero quadratic (`FinalSignResidualV1`), the Weil criterion, and RH.
+
+## Conditional direction: RH → FinalSignResidualV1 (`RHImpliesFinalSignResidualV1.lean`)
+
+- `autocorrelation_zero_summand_re_nonneg_of_rh_v1`: under `RiemannHypothesis`, `1 - conj ρ = ρ`. By
+  `weil_autocorrelation_mellin_factorization_v11` each summand then equals `mult(ρ)·normSq(M g(ρ)) ≥ 0`.
+- `final_sign_residual_of_riemannHypothesis_v1 : RiemannHypothesis → FinalSignResidualV1`. The proof
+  takes the `HasSum` from the join, sums the nonnegative real parts and concludes `Re RHS ≤ 0`.
+
+Both were compiled with `lean --trust=0` and use axioms `[propext, Classical.choice, Quot.sound]`. sha256 `bf2ee3a43dcb89c7b4cc94510b0f2a87e3f472a82a6ac53862cba9d52a1185f0`.
+
+This is only the easy direction of Weil's criterion. An unconditional `FinalSignResidualV1` is
+still open. It is at least as strong as the positivity Weil's criterion needs, and the converse
+(`FinalSignResidualV1 → RH`) is not yet in this tree.
