@@ -47,9 +47,12 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git -C .li rev-parse HEAD)" = "$LI_PROVIDER_SHA"
           test "$(git -C .li hash-object Hadamard/General/Factorization.lean)" = "$LI_FACTORIZATION_BLOB"
-          cd research/rh/astra/weil_converse
-          sha256sum -c SHA256SUMS
-          (cd deps && sha256sum -c ../DEPS.sha256)
+          A="$GITHUB_WORKSPACE/research/rh/astra"
+          CHK="$RUNNER_TEMP/hashcheck"
+          mkdir -p "$CHK"
+          cp "$A"/route_c/*.lean "$A"/weil_converse/*.lean "$CHK/"
+          (cd "$CHK" && sha256sum -c "$A/weil_converse/SHA256SUMS")
+          (cd "$A/weil_converse/deps" && sha256sum -c ../DEPS.sha256)
 
       - name: Install pinned elan
         shell: bash
