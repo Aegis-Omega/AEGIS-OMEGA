@@ -60,3 +60,15 @@ theorem final_sign_residual_iff_riemannHypothesis_v1 :
 - Hashes are in `SHA256SUMS`.
 
 Classification: `lean_kernel` (local) for the equivalence only.
+
+## Hosted exact-head replay
+
+`.github/workflows/rh-weil-converse-exact-head.yml` compiles the full 83-module import
+closure from source with `lean --trust=0` (Lean 4.33.1, Mathlib `0df444a3`, Li provider
+`35df682f` rebound as in the fork replay): `route_c/` (3), this directory (10) and
+`deps/` (70). `deps/` holds the closure sources taken verbatim from the formal-conjectures
+release `l138-close-run-49978710522-final` (`close.tar.gz`, sha256
+`8d31d3db27b193bc66332e240044d0a2f640e921cea6a2afb645ed52b831da5e`); hashes in
+`DEPS.sha256`. The job fails on any build error, any `sorry`, or if either the equivalence
+or the converse uses axioms other than `[propext, Classical.choice, Quot.sound]`.
+This replays the equivalence `FinalSignResidualV1 ↔ RiemannHypothesis`; it does not prove RH.
