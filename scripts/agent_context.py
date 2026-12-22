@@ -354,7 +354,7 @@ def existing_code(query, limit=8):
     return [(f, sorted(ws)) for f, (sc, ws) in ranked if len(ws) >= min(2, len(q))][:limit]
 
 
-def billing_locked(prs):
+def ci_start_blocked(prs):
     """True only on verified billing annotation; otherwise status is unknown."""
     newest = max((p for p in prs if _valid_pr_record(p)),
                  key=lambda p: p["n"], default=None)
@@ -852,7 +852,7 @@ def main():
     # An asserted VERIFIED_SOURCE is insufficient without matching the exact pin.
     optimus_policy = _public_policy_receipt(read_optimus_policy(quick=quick))
     stacked = [p for p in prs if p["b"] not in ("main", "?")]
-    locked = (billing_locked(prs) if not quick and source in ("github", "cache") else None)
+    locked = (ci_start_blocked(prs) if not quick and source in ("github", "cache") else None)
     hits = overlaps(prs, query)
     issue_hits = relevant_issues(issues, query)
     disposition = holon_disposition(source, issue_source, hits, issue_hits)

@@ -57,7 +57,7 @@ def run_caller(module, argv, *, now=NOW, head=HEAD, pr_source="github",
             "read_optimus_policy": {"state": "VERIFIED_SOURCE",
                                     "observed_sha256": module.OPTIMUS_POLICY_SHA256}
                                    if policy_ok else {"state": "SOURCE_UNAVAILABLE"},
-            "billing_locked": False, "existing_code": [],
+            "ci_start_blocked": False, "existing_code": [],
         }.items():
             stack.enter_context(patch.object(module, key, return_value=value))
         stack.enter_context(patch.object(module.time, "time", return_value=now))

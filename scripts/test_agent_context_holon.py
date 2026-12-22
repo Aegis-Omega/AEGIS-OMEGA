@@ -528,7 +528,7 @@ class HolonContextTests(unittest.TestCase):
              patch.object(ctx, "open_prs", return_value=([], "unavailable")) as prs, \
              patch.object(ctx, "open_issue_board", return_value=([], "unavailable")) as issues, \
              patch.object(ctx, "existing_code", side_effect=AssertionError("expensive grep")), \
-             patch.object(ctx, "billing_locked", side_effect=AssertionError("remote status")), \
+             patch.object(ctx, "ci_start_blocked", side_effect=AssertionError("remote status")), \
              patch.object(sys, "argv", ["agent_context.py", "--json", "--quick", "#735"]):
             with contextlib.redirect_stdout(buf):
                 ctx.main()
@@ -610,25 +610,25 @@ class HolonContextTests(unittest.TestCase):
         pr = [{"n": 732, "t": "holon", "h": "head", "b": "main",
                "s": "a" * 40}]
         with patch.object(ctx, "sh", side_effect=["114260308704", "[]"]):
-            self.assertIsNone(ctx.billing_locked(pr))
+            self.assertIsNone(ctx.ci_start_blocked(pr))
 
     def test_sampled_nonbilling_annotations_cannot_certify_global_ci_health(self):
         pr = [{"n": 732, "t": "holon", "h": "head", "b": "main",
                "s": "a" * 40}]
         with patch.object(ctx, "sh", side_effect=["11\n12\n13", "[]", "[]", "[]"]):
-            self.assertIsNone(ctx.billing_locked(pr))
+            self.assertIsNone(ctx.ci_start_blocked(pr))
 
     def test_unavailable_billing_annotations_are_unknown(self):
         pr = [{"n": 735, "t": "task", "h": "head", "b": "main",
                "s": "a" * 40}]
         with patch.object(ctx, "sh", return_value=""):
-            self.assertIsNone(ctx.billing_locked(pr))
+            self.assertIsNone(ctx.ci_start_blocked(pr))
         with patch.object(ctx, "sh", side_effect=["114260308704", ""]):
-            self.assertIsNone(ctx.billing_locked(pr))
+            self.assertIsNone(ctx.ci_start_blocked(pr))
         with patch.object(ctx, "sh", side_effect=[
             "114260308704", "The job was not started because your account is locked due to a billing issue."
         ]):
-            self.assertIs(ctx.billing_locked(pr), True)
+            self.assertIs(ctx.ci_start_blocked(pr), True)
 
     def test_failed_git_fetch_never_verifies_main(self):
         import subprocess
@@ -778,7 +778,7 @@ class HolonContextTests(unittest.TestCase):
              patch.object(ctx, "sh", return_value=""), \
              patch.object(ctx, "open_prs", return_value=([], "github")), \
              patch.object(ctx, "open_issue_board", return_value=([], "github")), \
-             patch.object(ctx, "billing_locked", return_value=None), \
+             patch.object(ctx, "ci_start_blocked", return_value=None), \
              patch.object(ctx, "existing_code",
                           side_effect=AssertionError("untrusted local source scanned")), \
              patch.object(sys, "argv", ["agent_context.py", "--json", "holon"]), \
@@ -796,7 +796,7 @@ class HolonContextTests(unittest.TestCase):
              patch.object(ctx, "sh", return_value=""), \
              patch.object(ctx, "open_prs", return_value=([], "github")), \
              patch.object(ctx, "open_issue_board", return_value=([], "github")), \
-             patch.object(ctx, "billing_locked", return_value=None), \
+             patch.object(ctx, "ci_start_blocked", return_value=None), \
              patch.object(ctx, "existing_code",
                           return_value=[("agents/holon.py", ["holon"])]) as lookup, \
              patch.object(sys, "argv", ["agent_context.py", "--json", "holon"]), \
@@ -822,7 +822,7 @@ class HolonContextTests(unittest.TestCase):
                      patch.object(ctx, "open_issue_board", return_value=([issue], "github")), \
                      patch.object(ctx, "read_optimus_policy",
                                   return_value=ctx.verify_optimus_issue("")), \
-                     patch.object(ctx, "billing_locked", return_value=None), \
+                     patch.object(ctx, "ci_start_blocked", return_value=None), \
                      patch.object(ctx, "existing_code",
                                   return_value=[("private/path.py", [marker])]), \
                      patch.object(sys, "argv", ["agent_context.py", *args]), \
@@ -955,7 +955,7 @@ class OptimusPolicyReadbackTests(unittest.TestCase):
              patch.object(ctx, "sh", return_value=marker), \
              patch.object(ctx, "open_prs", return_value=([pr], "github")), \
              patch.object(ctx, "open_issue_board", return_value=([issue], "github")), \
-             patch.object(ctx, "billing_locked", return_value=None), \
+             patch.object(ctx, "ci_start_blocked", return_value=None), \
              patch.object(ctx, "existing_code", return_value=[]), \
              patch.object(ctx, "read_optimus_policy",
                           return_value=ctx.verify_optimus_issue("")), \
@@ -1014,7 +1014,7 @@ class OptimusPolicyReadbackTests(unittest.TestCase):
              patch.object(ctx, "sh", return_value=""), \
              patch.object(ctx, "open_prs", return_value=([], "github")), \
              patch.object(ctx, "open_issue_board", return_value=([], "github")), \
-             patch.object(ctx, "billing_locked", return_value=None), \
+             patch.object(ctx, "ci_start_blocked", return_value=None), \
              patch.object(sys, "argv", ["agent_context.py", "--json", "policy"]), \
              contextlib.redirect_stdout(buf):
             ctx.main()
@@ -1037,7 +1037,7 @@ class PublicReceiptBoundaryTests(unittest.TestCase):
              patch.object(ctx, "sh", return_value=""), \
              patch.object(ctx, "open_prs", return_value=([], "github")), \
              patch.object(ctx, "open_issue_board", return_value=([], "github")), \
-             patch.object(ctx, "billing_locked", return_value=None), \
+             patch.object(ctx, "ci_start_blocked", return_value=None), \
              patch.object(ctx, "read_optimus_policy",
                           return_value=ctx.verify_optimus_issue("")), \
              patch.object(ctx.shared_state_audit, "inspect",
@@ -1061,7 +1061,7 @@ class PublicReceiptBoundaryTests(unittest.TestCase):
              patch.object(ctx, "sh", return_value=""), \
              patch.object(ctx, "open_prs", return_value=([], "github")), \
              patch.object(ctx, "open_issue_board", return_value=([], "github")), \
-             patch.object(ctx, "billing_locked", return_value=None), \
+             patch.object(ctx, "ci_start_blocked", return_value=None), \
              patch.object(ctx, "read_optimus_policy",
                           return_value={"state": "VERIFIED_SOURCE",
                                         "observed_sha256": "b" * 64}), \
