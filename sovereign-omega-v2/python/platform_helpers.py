@@ -15,9 +15,9 @@ PLATFORM_CONTRACT_VERSION = '1.0.0'
 PLATFORM_GIT_SHA = os.environ.get('AEGIS_GIT_SHA', 'dev')
 
 # ── Swarm model configuration (env-overridable) ───────────────────────────────
-# Fable 5 has adaptive thinking always on. Set AEGIS_SWARM_THINKING=false only
-# when using an older model that does not support thinking (e.g. Haiku 4.5).
-SWARM_MODEL = os.environ.get('AEGIS_SWARM_MODEL', 'claude-opus-4-8')
+# Opus 5.6 thinks adaptively whether or not `thinking` is sent. Set
+# AEGIS_SWARM_THINKING=false only for an older model without adaptive thinking.
+SWARM_MODEL = os.environ.get('AEGIS_SWARM_MODEL', 'claude-opus-5-6')
 SWARM_THINKING = os.environ.get('AEGIS_SWARM_THINKING', 'true').lower() not in ('0', 'false', 'no')
 
 VALID_MODES = frozenset({
@@ -1413,7 +1413,7 @@ def make_autonomous_agent_call():
         )
         kwargs: dict = {
             'model': SWARM_MODEL,
-            'max_tokens': 1024,
+            'max_tokens': 4096,
             'system': _ac.make_cached_system(system),
             'messages': [{'role': 'user', 'content': user}],
         }
@@ -1489,7 +1489,7 @@ def swarm_collaborate_live(
             'system': _ac.make_cached_system(full_system),
             'messages': [{'role': 'user', 'content': user_prompt}],
         }
-        # Adaptive thinking — supported on Opus 4.8/4.7/4.6 and Sonnet 4.6
+        # Adaptive thinking (always on for Opus 5.6; explicit for older overrides)
         if SWARM_THINKING:
             create_kwargs['thinking'] = {'type': 'adaptive'}
 

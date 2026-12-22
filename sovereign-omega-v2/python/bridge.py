@@ -531,8 +531,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
             import anth_client as _ac
 
             messages = data.get('messages', [])
-            model = data.get('model', 'claude-opus-4-8')
-            max_tokens = int(data.get('max_tokens', 2048))
+            model = data.get('model', 'claude-opus-5-6')
+            max_tokens = int(data.get('max_tokens', 16000))
             user_system = data.get('system', '')
 
             live_state = _build_live_state_context()
@@ -610,8 +610,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
             import anth_client as _ac
 
             messages = data.get('messages', [])
-            model = data.get('model', 'claude-opus-4-8')
-            max_tokens = int(data.get('max_tokens', 2048))
+            model = data.get('model', 'claude-opus-5-6')
+            max_tokens = int(data.get('max_tokens', 16000))
             live_state = _build_live_state_context()
             mc_context = _mc_recent_context(3)
             # Cache the stable constitutional prefix; keep per-request state in the
