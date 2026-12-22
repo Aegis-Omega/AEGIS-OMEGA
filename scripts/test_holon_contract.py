@@ -29,7 +29,7 @@ def state(labels=None, **other):
                        "reason":"PINNED_SYNTHETIC_PILOT_ONLY","issue":765,"task_id":CASE["task_id"],
                        "task_sha256":CASE["task_sha256"],
                        "source_head":REUSE_PILOT_HEAD,"basis_head":"a"*40,
-                       "required_asset_pins_sha256":CASE["pins_sha256"],"blocker_codes":[],
+                       "required_asset_pins_sha256":CASE["assetset_sha256"],"blocker_codes":[],
                        "provenance":"CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED",
                        "authority_effect":"NONE","valid_until":REUSE_PILOT_REVIEWED_AT+86400},
        "issue_matches":[{"number":765,"title":"Holon","labels":labels or ["task"]}],"overlaps":[]}

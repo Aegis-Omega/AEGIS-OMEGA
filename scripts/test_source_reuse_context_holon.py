@@ -111,7 +111,7 @@ class SourceReuseContextTests(unittest.TestCase):
         r = self.report()
         self.assertEqual(r["source_reuse"]["outcome"], "READY_FOR_AUTHORITY_REVIEW")
         self.assertEqual(r["source_reuse"]["authority_effect"], "NONE")
-        self.assertEqual(r["source_reuse"]["required_asset_pins_sha256"], ctx.REUSE_PILOT_PINS_SHA256)
+        self.assertEqual(r["source_reuse"]["required_asset_pins_sha256"], ctx.REUSE_PILOT_ASSETSET_SHA256)
         self.assertNotIn(BLOCK, r["holon_blockers"])
         self.assertEqual(r["optimus_policy"]["execution_authority"], "NOT_GRANTED")
 

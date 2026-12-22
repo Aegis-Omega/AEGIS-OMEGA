@@ -489,7 +489,7 @@ REUSE_CONTRACTS = {
     "749": {
         "task_id": "UWP01-749-retained-compiler",
         "task_sha256": "62e3589a3499a94cff665e43efc8ca5102f4850df7fa7328fdbdf5a9d040dce0",
-        "pins_sha256": "cd3755d194face009ae5d2c9cae042075d68514e294099ed4a5545ab4ebd7d9b",
+        "assetset_sha256": "cd3755d194face009ae5d2c9cae042075d68514e294099ed4a5545ab4ebd7d9b",
         "surfaces": ('github-pr762-tree',),
         "asset_surfaces": {
             "gh:762:sovereign-omega-v2/src/event/work-contract.ts":
@@ -501,7 +501,7 @@ REUSE_CONTRACTS = {
     "753": {
         "task_id": "UWP05-753-existing-memory",
         "task_sha256": "a0901a910b71147cf54fd8cf3fcae19cfc2eacd1fc4b8de85679adc29ce69527",
-        "pins_sha256": "367c5cd6a3ef3ad97d6ab414f607daeeea3b026f0bd9750deeb523eca516ada4",
+        "assetset_sha256": "367c5cd6a3ef3ad97d6ab414f607daeeea3b026f0bd9750deeb523eca516ada4",
         "surfaces": ('github-pr773-tree',),
         "asset_surfaces": {
             "gh:773:agents/dendrite_workplane.py":
@@ -515,7 +515,7 @@ REUSE_CONTRACTS = {
     "758": {
         "task_id": "UWP10-758-rh-prior-art",
         "task_sha256": "4976492fa231ee4187524cd1715cd013dc59ed81647536ab53ae3f19e0d3db85",
-        "pins_sha256": "e686ae6f8fd0fe50debe1a9cb19e01292515a40b89d311c84b8557ae35b9bafa",
+        "assetset_sha256": "e686ae6f8fd0fe50debe1a9cb19e01292515a40b89d311c84b8557ae35b9bafa",
         "surfaces": ('github-fc42-tree', 'github-fc88-tree'),
         "asset_surfaces": {
             "github:formal-conjectures:AEGISOverlay/RHDetectingPacketV1.lean":
@@ -529,7 +529,7 @@ REUSE_CONTRACTS = {
     "765": {
         "task_id": "UWP13-765-prior-art",
         "task_sha256": "431777f6432171ff9a9d2d19a3f39eb2aff7bc14b8fa9d8917c0d9403135276c",
-        "pins_sha256": "702295f7d8d0515c86ad417b5f6523dc157787df7c4663e2cb48a776e290af19",
+        "assetset_sha256": "702295f7d8d0515c86ad417b5f6523dc157787df7c4663e2cb48a776e290af19",
         "surfaces": ('github-pr766-tree', 'github-main-tree', 'github-pr773-tree', 'github-pr795-tree'),
         "asset_surfaces": {
             "gh:766:scripts/research_attestation.py":
@@ -541,7 +541,7 @@ REUSE_CONTRACTS = {
         },
     },
 }
-REUSE_PILOT_PINS_SHA256 = REUSE_CONTRACTS["765"]["pins_sha256"]
+REUSE_PILOT_ASSETSET_SHA256 = REUSE_CONTRACTS["765"]["assetset_sha256"]
 REUSE_BLOCKER = "HOLD_SOURCE_REUSE_PREFLIGHT"
 _REUSE_CODES = frozenset({"REQUIRED_PRIOR_ART_MISSING",
     "REQUIRED_PRIOR_ART_REVISION_MISMATCH", "REQUIRED_PRIOR_ART_CONTENT_UNREAD",
@@ -580,7 +580,7 @@ def read_source_reuse(query, issue_hits, prs, source, issue_source, *, quick, ma
                 "issue": issue, "task_id": contract["task_id"] if contract else None,
                 "task_sha256": contract["task_sha256"] if contract else None,
                 "source_head": REUSE_PILOT_HEAD if contract else None,
-                "required_asset_pins_sha256": contract["pins_sha256"] if verified_pins else None,
+                "required_asset_pins_sha256": contract["assetset_sha256"] if verified_pins else None,
                 "valid_until": valid_until,
                 "provenance": "CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED"}
 
@@ -615,7 +615,7 @@ def read_source_reuse(query, issue_hits, prs, source, issue_source, *, quick, ma
             sys.path.pop(0)
         pins = _read_reuse_json(pins_path, preflight.MAX_INPUT)
         if (not isinstance(pins, dict) or not pins or
-                hashlib.sha256(preflight.canonical(pins)).hexdigest() != contract["pins_sha256"]):
+                hashlib.sha256(preflight.canonical(pins)).hexdigest() != contract["assetset_sha256"]):
             return receipt("HOLD", "REQUIRED_PIN_CONTRACT_MISMATCH")
         manifest = _read_reuse_json(manifest_path, preflight.MAX_INPUT)
         if (not isinstance(manifest, dict) or manifest.get("task_id") != contract["task_id"]
@@ -788,7 +788,7 @@ def _public_source_reuse(receipt, basis_head):
               "task_id": contract["task_id"] if contract and receipt.get("task_id") == contract["task_id"] else None,
               "task_sha256": contract["task_sha256"] if contract and receipt.get("task_sha256") == contract["task_sha256"] else None,
               "source_head": REUSE_PILOT_HEAD if receipt.get("source_head") == REUSE_PILOT_HEAD else None,
-              "required_asset_pins_sha256": contract["pins_sha256"] if contract and receipt.get("required_asset_pins_sha256") == contract["pins_sha256"] else None,
+              "required_asset_pins_sha256": contract["assetset_sha256"] if contract and receipt.get("required_asset_pins_sha256") == contract["assetset_sha256"] else None,
               "valid_until": expiry,
               "basis_head": _public_hex(basis_head, (40,)),
               "provenance": "CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED"}

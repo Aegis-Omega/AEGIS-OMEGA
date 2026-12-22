@@ -150,7 +150,7 @@ def assess(task: dict, state: dict) -> dict:
                 or reuse.get("task_sha256") != contract["task_sha256"]
                 or reuse.get("basis_head") != sha
                 or reuse.get("source_head") != REUSE_PILOT_HEAD
-                or reuse.get("required_asset_pins_sha256") != contract["pins_sha256"]
+                or reuse.get("required_asset_pins_sha256") != contract["assetset_sha256"]
                 or reuse.get("blocker_codes") != []
                 or reuse.get("provenance") != "CALLER_REPORTED_NOT_INDEPENDENTLY_ATTESTED"
                 or reuse.get("authority_effect") != "NONE"
