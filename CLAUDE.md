@@ -45,13 +45,16 @@ Wrong working directory is the most common false failure: check `pwd` first.
 
 ## Pull requests and required checks
 
-- Branch from `origin/main`, one PR per task, draft. Never push to or merge `main`.
+- Branch from `origin/main`, one PR per task. Never push to `main`; push with
+  `git push -u origin <branch>`, turn on auto-merge and keep the PR green yourself
+  (AGENTS.md, "Driving a PR to main without waiting").
 - `.claude.json` and `skill-hashes.sha256` are generated. Never edit them by hand:
   `python3 scripts/build-cognitive-manifest.py --canonical-source-ref --parent-state-hash <state_hash of origin/main:.claude.json>`
   then `--check` with the same flags. After `main` moves, regenerate again.
-- Trusted Cognitive Admission, Automaton-2/3, pr-overlap-guard and Main branch
-  enforcement are required. Run `scripts/trusted-cognitive-admission-v2.py` locally on a
-  clean worktree (local `node_modules` symlinks are reported as violations).
+- Required on `main` (branch rules, 2026-12-22): Automaton-2, Automaton-3, kernel-one,
+  osv-scan, Body cites current head, Main branch enforcement. Trusted Cognitive Admission
+  and pr-overlap-guard also gate the PR. Run `scripts/trusted-cognitive-admission-v2.py`
+  locally on a clean worktree (local `node_modules` symlinks are reported as violations).
 - If a PR body names a head ("current head", "exact head:"), it must cite the full
   current head SHA, or "Body cites current head" fails.
 
