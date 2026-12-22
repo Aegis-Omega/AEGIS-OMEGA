@@ -1419,7 +1419,7 @@ def make_autonomous_agent_call():
         }
         if SWARM_THINKING:
             kwargs['thinking'] = {'type': 'adaptive'}
-        resp = _client.messages.create(**kwargs)
+        resp = _ac.create_message(_client, **kwargs)
         if getattr(resp, 'stop_reason', None) == 'refusal':
             return dept_output(objective, mode, dept)
         return ''.join(b.text for b in resp.content if hasattr(b, 'text')).strip()
@@ -1493,7 +1493,7 @@ def swarm_collaborate_live(
         if SWARM_THINKING:
             create_kwargs['thinking'] = {'type': 'adaptive'}
 
-        resp = _client.messages.create(**create_kwargs)
+        resp = _ac.create_message(_client, **create_kwargs)
         # Fable 5 refusals surface as stop_reason='refusal' (HTTP 200) — fall back
         if getattr(resp, 'stop_reason', None) == 'refusal':
             return _swarm_fallback(objective, mode, departments)

@@ -550,7 +550,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
             try:
                 _client = _ac.get_client()
-                resp = _client.messages.create(
+                resp = _ac.create_message(
+                    _client,
                     model=model,
                     max_tokens=max_tokens,
                     system=_ac.make_cached_system(
