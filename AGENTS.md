@@ -39,7 +39,8 @@ for d in "${CLAUDE_PROJECT_DIR:-}" "$PWD" /home/user/AEGIS-OMEGA /workspace/AEGI
 - Never write to `main`, never merge, never force-push, never rewrite history. Work on an
   explicit branch; check its head before every push and verify the blob SHAs after.
 - In Claude Code the authority guard (`scripts/claude-authority-guard.py`) blocks pushes
-  from the shell; push through the GitHub MCP (`push_files`) to a non-main branch.
+  from the shell. Where the built-in GitHub MCP is retired and API writes are refused,
+  hand the operator a `git format-patch` file to apply and push; do not bypass the guard.
 - Frozen: `sovereign-omega-v2/python/gate.py`, `dna.py`, `router.py`. Never commit `.env`
   files or secrets.
 - Gate before a commit that touches TypeScript:
