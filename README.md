@@ -82,7 +82,7 @@ npm run test && npm run typecheck && npm run build
 node scripts/verify-hashes.mjs
 ```
 
-New here? Read [`HANDOFF.md`](HANDOFF.md) (current ground truth) and [`REPO_MAP.md`](REPO_MAP.md) (what's wired vs dormant).
+New here? Read [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md) and [`REPO_MAP.md`](REPO_MAP.md) (what's wired vs dormant).
 
 ---
 
