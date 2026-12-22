@@ -43,7 +43,7 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 - **`terraform/`** — valid GCP IaC, but not automated (deploys go via `gcloud builds submit`).
 - **`backend/`** — complete Express server, no CI/deploy/importer. ⚠ ships a committed `.env.local` (check for leaked secrets).
 - **`agents/`, `paperclip/`, `sovereign-mesh/`, `state/`, `security/`, `alignment/`** — manual-run or doc-only; not in CI/deploy.
-- **`enterprise/`** — React 19 dashboard that builds but is wired nowhere; duplicates studio/hub.
+- ~~`enterprise/`~~ — **removed** (2026-12-22): React 19 dashboard wired nowhere; duplicated studio/hub.
 
 ---
 
