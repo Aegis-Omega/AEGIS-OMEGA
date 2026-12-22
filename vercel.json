@@ -1,6 +1,6 @@
 {
   "framework": "vite",
-  "buildCommand": "cd hub && npm install && npm run build",
+  "buildCommand": "cd hub && npm ci --include=dev && npm run build",
   "outputDirectory": "hub/dist",
   "installCommand": "echo 'install handled per-product'",
   "rewrites": [{"source": "/(.*)", "destination": "/index.html"}]

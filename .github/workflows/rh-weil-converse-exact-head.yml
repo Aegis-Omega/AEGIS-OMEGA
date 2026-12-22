@@ -1,0 +1,187 @@
+name: RH Weil converse exact-head replay
+
+on:
+  push:
+    branches:
+      - 'claude/prime-only-rh-derivation-b8tazu'
+    paths:
+      - '.github/workflows/rh-weil-converse-exact-head.yml'
+      - 'research/rh/astra/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MATHLIB_SHA: 0df444a360eaa60ab8c11dca51a86af692955474
+  LEAN_TOOLCHAIN: leanprover/lean4:v4.33.1
+  LI_PROVIDER_SHA: 35df682f3b709ffe5fbcfdd452dfa964bd622b87
+  LI_PROVIDER_ORIGINAL_MATHLIB_SHA: de5ce8a9a66a4aa68a9bdbb35b63a06d34d9ca11
+  LI_FACTORIZATION_BLOB: 10d38a54580ff72d698a30be64fe1c3c44f862a2
+
+jobs:
+  replay:
+    name: compile FinalSignResidualV1 <-> RH closure from source (--trust=0)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - name: Checkout exact head
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Checkout exact Li provider
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: nicholasbulka/li-criterion-rh-equivalence-lean
+          ref: ${{ env.LI_PROVIDER_SHA }}
+          path: .li
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Bind exact sources and verify vendored hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git -C .li rev-parse HEAD)" = "$LI_PROVIDER_SHA"
+          test "$(git -C .li hash-object Hadamard/General/Factorization.lean)" = "$LI_FACTORIZATION_BLOB"
+          A="$GITHUB_WORKSPACE/research/rh/astra"
+          CHK="$RUNNER_TEMP/hashcheck"
+          mkdir -p "$CHK"
+          cp "$A"/route_c/*.lean "$A"/weil_converse/*.lean "$CHK/"
+          (cd "$CHK" && sha256sum -c "$A/weil_converse/SHA256SUMS")
+          (cd "$A/weil_converse/deps" && sha256sum -c ../DEPS.sha256)
+
+      - name: Install pinned elan
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -sSfL https://github.com/leanprover/elan/releases/download/v1.4.2/elan-x86_64-unknown-linux-gnu.tar.gz | tar xz
+          ./elan-init -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Rebind and build exact Li provider
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd .li
+          printf '%s\n' "$LEAN_TOOLCHAIN" > lean-toolchain
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = Path('lakefile.lean')
+          text = p.read_text()
+          old = os.environ['LI_PROVIDER_ORIGINAL_MATHLIB_SHA']
+          assert text.count(old) == 1, text.count(old)
+          p.write_text(text.replace(old, os.environ['MATHLIB_SHA']))
+          q = Path('Hadamard/General/Factorization.lean')
+          text = q.read_text()
+          assert text.count('ite_eq_right') == 2 and text.count('ite_eq_left') == 1
+          q.write_text(text.replace('ite_eq_right', 'if_neg').replace('ite_eq_left', 'if_pos'))
+          PY
+          rm -f lake-manifest.json
+          lake update mathlib
+          python3 - <<'PY'
+          import json, os
+          m = json.load(open('lake-manifest.json'))
+          p = next(x for x in m['packages'] if x['name'] == 'mathlib')
+          assert p['rev'] == os.environ['MATHLIB_SHA'], p['rev']
+          PY
+          lake exe cache get
+          lean --version
+          lake build Hadamard.OrderOne.LogDeriv Hadamard.OrderOne.LogDerivMultiplicity \
+            Hadamard.OrderOne.TailEstimates Lc.LiCriterion.Basic Lc.LiCriterion.HadamardBridge \
+            Lc.LiCriterion.HadamardSummabilityBridge Lc.LiCriterion.XiGrowth
+
+      - name: Compile 83-module closure with lean --trust=0
+        shell: bash
+        run: |
+          set -euo pipefail
+          SRC="$GITHUB_WORKSPACE/.build/src"
+          OUT="$GITHUB_WORKSPACE/.build/olean"
+          LOGS="$GITHUB_WORKSPACE/evidence/logs"
+          mkdir -p "$SRC" "$OUT" "$LOGS"
+          A=research/rh/astra
+          cp $A/route_c/*.lean $A/weil_converse/*.lean $A/weil_converse/deps/*.lean "$SRC/"
+          test "$(ls "$SRC" | wc -l)" = 83
+          cd .li
+          lake env python3 - "$SRC" "$OUT" "$LOGS" <<'PY'
+          import os, re, subprocess, sys
+          from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
+          src, out, logs = sys.argv[1:4]
+          mods = {f[:-5] for f in os.listdir(src) if f.endswith('.lean')}
+          deps = {}
+          for m in mods:
+              imps = set()
+              for line in open(os.path.join(src, m + '.lean')):
+                  mm = re.match(r'\s*import\s+(.*)', line)
+                  if mm:
+                      imps |= {x for x in mm.group(1).split() if x in mods}
+              deps[m] = imps
+          env = dict(os.environ)
+          env['LEAN_PATH'] = out + ':' + env['LEAN_PATH']
+          def build(m):
+              r = subprocess.run(['lean', '--trust=0', '--tstack=65536', '-o',
+                                  os.path.join(out, m + '.olean'), m + '.lean'],
+                                 cwd=src, env=env, capture_output=True, text=True)
+              log = r.stdout + r.stderr
+              open(os.path.join(logs, m + '.log'), 'w').write(log)
+              bad = r.returncode != 0 or "declaration uses 'sorry'" in log
+              return m, bad, log
+          done, failed, running = set(), [], {}
+          with ThreadPoolExecutor(3) as ex:
+              while len(done) + len(failed) < len(mods):
+                  for m in sorted(mods - done - set(failed) - set(running)):
+                      if deps[m] <= done and len(running) < 3:
+                          running[m] = ex.submit(build, m)
+                  if not running:
+                      print('BLOCKED', sorted(mods - done - set(failed)))
+                      sys.exit(1)
+                  fin, _ = wait(running.values(), return_when=FIRST_COMPLETED)
+                  for f in fin:
+                      m, bad, log = f.result()
+                      del running[m]
+                      if bad:
+                          failed.append(m); print('FAIL', m); print(log[-4000:])
+                      else:
+                          done.add(m); print('OK', m, flush=True)
+          print('DONE', len(done), 'FAIL', len(failed))
+          sys.exit(1 if failed else 0)
+          PY
+
+      - name: Audit axioms of the equivalence
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$GITHUB_WORKSPACE/.build/olean"
+          LOGS="$GITHUB_WORKSPACE/evidence"
+          cat > "$GITHUB_WORKSPACE/.build/Audit.lean" <<'EOF'
+          import FinalSignResidualIffRHV1
+          #print RiemannHypothesis
+          #print AEGIS.RHFinalClosureV1.FinalSignResidualV1
+          #print axioms final_sign_residual_iff_riemannHypothesis_v1
+          #print axioms AEGIS.RHOfFinalSignResidualV1.riemannHypothesis_of_final_sign_residual_v1
+          EOF
+          cd .li
+          lake env bash -c "cd '$GITHUB_WORKSPACE/.build' && LEAN_PATH='$OUT':\$LEAN_PATH lean --trust=0 Audit.lean" 2>&1 | tee "$LOGS/axioms.log"
+          ! grep -F 'sorryAx' "$LOGS/axioms.log"
+          ! grep -E '^(error|.*: error)' "$LOGS/axioms.log"
+          python3 - "$LOGS/axioms.log" <<'PY'
+          import re, sys
+          t = ' '.join(open(sys.argv[1]).read().split())
+          n = len(re.findall(r"depends on axioms: \[propext, Classical\.choice, Quot\.sound\]", t))
+          print('clean-axiom theorems:', n)
+          assert n == 2 and 'sorryAx' not in t
+          PY
+          (cd "$OUT" && sha256sum *.olean) > "$LOGS/OLEAN.sha256"
+          echo "head=$GITHUB_SHA" > "$LOGS/HEAD.txt"
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: weil-converse-exact-head-${{ github.sha }}
+          path: evidence/
+          if-no-files-found: warn

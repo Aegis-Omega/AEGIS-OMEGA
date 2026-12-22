@@ -1,0 +1,22 @@
+# Root-context hub build; keep the vertex proxy's root .dockerignore unchanged.
+**
+!hub
+!hub/**
+!vertex
+vertex/*
+!vertex/nginx.conf
+
+# Exclude generated files and local credentials after allowlisting inputs.
+**/node_modules
+**/dist
+**/build
+**/.vite
+**/coverage
+**/target
+**/.git
+**/.env
+**/.env.*
+**/.vercel
+**/.DS_Store
+**/__pycache__
+**/*.pyc

@@ -1,0 +1,11 @@
+--- a/WeilZeroKernelHermitianV11.lean
++++ b/WeilZeroKernelHermitianV11.lean
+@@ -136,7 +136,7 @@
+ 
+   apply Complex.ext
+   · simp only [conj_re]
+-    exact hre
++    exact hre.symm
+   · simp only [conj_im]
+     linarith
+ 
