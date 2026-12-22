@@ -5,7 +5,7 @@ Wraps Anthropic's tool_use API into a governed agentic loop for the 39 departmen
 
 The loop:
   1. Send task + system prompt + tool schemas to Claude
-  2. If response contains tool_use blocks → execute tools → continue
+  2. Dispatch tools only for a tool_use stop, rejecting unusable turns
   3. If response is text (stop_reason=end_turn) → return output
   4. Cap at MAX_TOOL_ROUNDS to prevent runaway (constitutional: AdaptivePower ≤ ReplayVerifiability)
 
@@ -24,6 +24,7 @@ Usage:
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import time
@@ -32,6 +33,7 @@ from typing import Any
 
 import anthropic
 
+from agents.agent_halt import AgentHalt
 from agents.tools import TOOL_SCHEMAS, execute_tool, tools_for_role
 
 MAX_TOOL_ROUNDS = int(os.environ.get("AEGIS_MAX_TOOL_ROUNDS", "8"))
@@ -42,12 +44,45 @@ DEFAULT_MODEL = os.environ.get("AEGIS_DEFAULT_MODEL", "claude-opus-4-8")
 class ToolRunResult:
     role: str
     output: str                    # final text output from Claude
-    tool_calls: list[dict]         # [{name, input, result, round}]
+    tool_calls: list[dict]         # Output previews plus tool IDs and full result digests
     input_tokens: int
     output_tokens: int
     tool_rounds: int
     duration_ms: int
     error: str | None = None
+
+    def require_output(self) -> str:
+        if self.error:
+            raise AgentHalt(self.error)
+        return self.output
+
+    def continuation_results(
+        self, verified_results: dict[str, str], *, quota_confirmed: bool,
+        compatible: bool, authorized: bool, budget_reserved: bool,
+    ) -> tuple[tuple[str, str], ...]:
+        """Prepare a read-only handoff from trusted, run-scoped receipts.
+
+        The coordinator supplies the independent gate results, never model input.
+        A rate limit alone is insufficient. No provider is selected or invoked.
+        """
+        if self.error != "rate_limited_after_tools" or not self.tool_calls:
+            raise AgentHalt("no_interrupted_tool_run")
+        if not all(flag is True for flag in (quota_confirmed, compatible, authorized, budget_reserved)):
+            raise AgentHalt("continuation_denied")
+        ordered = []
+        seen = set()
+        for call in self.tool_calls:
+            call_id = call.get("tool_use_id")
+            if not isinstance(call_id, str) or not call_id or call_id in seen:
+                raise AgentHalt("ambiguous_tool_receipt")
+            value = verified_results.get(call_id)
+            if not isinstance(value, str):
+                raise AgentHalt("unconfirmed_tool_result")
+            if hashlib.sha256(value.encode()).hexdigest() != call.get("result_sha256"):
+                raise AgentHalt("unconfirmed_tool_result")
+            seen.add(call_id)
+            ordered.append((call_id, value))
+        return tuple(ordered)
 
 
 async def _load_lessons(role: str, namespace: str) -> str:
@@ -105,8 +140,15 @@ async def run_with_tools(
     Returns the final output and full tool call log.
     """
     ns = namespace or role
-    client = anthropic.AsyncAnthropic(api_key=api_key)
     t_start = time.time()
+    # No trusted retention attestation is available in this adapter.
+    model_id = model.strip().lower().replace(".", "-")
+    if model_id == "claude-opus-5-6" or model_id.startswith("claude-opus-5-6-"):
+        return ToolRunResult(
+            role=role, output="", tool_calls=[], input_tokens=0, output_tokens=0,
+            tool_rounds=0, duration_ms=0, error="opus_retention_unverified",
+        )
+    client = anthropic.AsyncAnthropic(api_key=api_key)
 
     # Self-learning: load prior lessons to inject into system prompt
     try:
@@ -138,6 +180,11 @@ async def run_with_tools(
             input_tokens += resp.usage.input_tokens
             output_tokens += resp.usage.output_tokens
 
+            # Reject the entire turn before copying text, calling tools or learning.
+            if resp.stop_reason not in ("end_turn", "tool_use"):
+                error = f"agent_stop: {resp.stop_reason}"
+                break
+
             # Collect all content blocks
             tool_use_blocks: list[Any] = []
             text_blocks: list[str] = []
@@ -149,11 +196,14 @@ async def run_with_tools(
                     text_blocks.append(block.text)
                 # thinking blocks are intentionally ignored for output
 
-            if text_blocks:
+            if resp.stop_reason == "end_turn" and not tool_use_blocks:
                 final_output = "\n".join(text_blocks)
-
-            # If no tool calls or stop_reason is end_turn → we're done
-            if resp.stop_reason == "end_turn" or not tool_use_blocks:
+                break
+            if resp.stop_reason != "tool_use" or not tool_use_blocks:
+                error = "invalid_tool_turn"
+                break
+            if round_num == max_tool_rounds:
+                error = "agent_turn_limit"
                 break
 
             # Execute all tool calls in this round
@@ -166,6 +216,8 @@ async def run_with_tools(
                 )
                 tool_calls.append({
                     "round": round_num,
+                    "tool_use_id": tb.id,
+                    "result_sha256": hashlib.sha256(tool_output.encode()).hexdigest(),
                     "name": tb.name,
                     "input": tb.input,
                     "output": tool_output[:500],  # truncate for log
@@ -180,6 +232,11 @@ async def run_with_tools(
             messages.append({"role": "assistant", "content": resp.content})
             messages.append({"role": "user", "content": tool_results})
 
+    except anthropic.RateLimitError:
+        # A 429 does not establish the cause or authorize a second provider.
+        # Keep recorded tool IDs for reconciliation, never re-run the task.
+        error = "rate_limited_after_tools" if tool_calls else "rate_limited"
+        final_output = ""
     except anthropic.APIError as exc:
         error = f"anthropic_api_error: {exc}"
         final_output = error
@@ -247,4 +304,4 @@ async def run_collaborative_stage(
         api_key=api_key,
         namespace=namespace or role,
     )
-    return result.output or f"[{role}: no output — error: {result.error}]"
+    return result.require_output() or f"[{role}: no output]"

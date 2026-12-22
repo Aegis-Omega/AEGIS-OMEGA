@@ -291,6 +291,7 @@ async def run_revenue_cycle(objective: str, live: bool = False) -> RevenueCycleR
 
         # Execute stage
         if use_tools:
+            from agents.agent_halt import AgentHalt
             try:
                 from agents.tool_runner import run_collaborative_stage
                 output = await run_collaborative_stage(
@@ -299,6 +300,8 @@ async def run_revenue_cycle(objective: str, live: bool = False) -> RevenueCycleR
                     namespace=f"revenue:{role}",
                 )
                 output = output[:2000]
+            except AgentHalt:
+                raise
             except Exception as exc:  # noqa: BLE001
                 output = _demo_output(role, objective, prior_context) + f"  [tool fallback: {exc}]"
         else:

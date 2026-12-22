@@ -75,6 +75,8 @@ async function runTool(name: string, input: Record<string, unknown>): Promise<st
   return `Unknown tool: ${name}`
 }
 
+class AgentHalt extends Error {}
+
 // ── Agentic loop (max 5 turns) ────────────────────────────────────────────────
 async function runAgent(task: string, context?: string): Promise<{ result: string; actions: string[] }> {
   const messages: { role: string; content: unknown }[] = [
@@ -106,6 +108,18 @@ async function runAgent(task: string, context?: string): Promise<{ result: strin
     }
 
     const msg = await res.json()
+    // HTTP 200 can carry unusable content. Never record or dispatch that turn.
+    if (msg.stop_reason === 'schema_enforcement_failed') {
+      throw new AgentHalt('schema_enforcement_failed')
+    }
+    if (msg.stop_reason !== 'end_turn' && msg.stop_reason !== 'tool_use') {
+      throw new AgentHalt('unsupported_agent_stop')
+    }
+    const hasTool = Array.isArray(msg.content) &&
+      msg.content.some((block: { type: string }) => block.type === 'tool_use')
+    if (!Array.isArray(msg.content) || hasTool !== (msg.stop_reason === 'tool_use')) {
+      throw new AgentHalt('invalid_agent_turn')
+    }
     messages.push({ role: 'assistant', content: msg.content })
 
     if (msg.stop_reason === 'end_turn') {
@@ -125,7 +139,7 @@ async function runAgent(task: string, context?: string): Promise<{ result: strin
     }
   }
 
-  return { result: 'Agent reached max turns without completing task.', actions }
+  throw new AgentHalt('agent_turn_limit')
 }
 
 // ── HTTP handler ──────────────────────────────────────────────────────────────
@@ -161,6 +175,13 @@ Deno.serve(async (req) => {
       headers: { ...CORS, 'Content-Type': 'application/json' },
     })
   } catch (e) {
+    if (e instanceof AgentHalt) {
+      console.error('Agent halted:', e.message)
+      return new Response(JSON.stringify({ ok: false, error: e.message, retryable: false }), {
+        status: 422,
+        headers: { ...CORS, 'Content-Type': 'application/json' },
+      })
+    }
     console.error('Agent error:', e)
     return new Response(JSON.stringify({ error: (e as Error).message }), {
       status: 500,

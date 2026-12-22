@@ -89,11 +89,21 @@ async function callOllamaBackend(req: InferenceRequest): Promise<InferenceRespon
   }
 }
 
+class ClaudeHalt extends Error {}
+
+function requireRetentionApproval(model: string): void {
+  // This client has no trusted evidence of organization-level retention approval.
+  if (/^claude-opus-5[-.]6(?:-|$)/i.test(model.trim())) {
+    throw new ClaudeHalt('opus_retention_unverified')
+  }
+}
+
 async function callClaudeBackend(req: InferenceRequest): Promise<InferenceResponse> {
   const apiKey = import.meta.env.VITE_CLAUDE_API_KEY as string | undefined
   if (!apiKey) throw new Error('VITE_CLAUDE_API_KEY not configured')
 
   const model = req.model ?? (import.meta.env.VITE_CLAUDE_MODEL as string | undefined) ?? 'claude-haiku-4-5-20251001'
+  requireRetentionApproval(model)
   const t0 = Date.now()
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -112,7 +122,10 @@ async function callClaudeBackend(req: InferenceRequest): Promise<InferenceRespon
     signal: AbortSignal.timeout(60_000),
   })
   if (!res.ok) throw new Error(`Claude ${res.status}: ${await res.text()}`)
-  const data = (await res.json()) as { content: { type: string; text: string }[] }
+  const data = (await res.json()) as { stop_reason?: string; content: { type: string; text: string }[] }
+  if (data.stop_reason === 'schema_enforcement_failed') {
+    throw new ClaudeHalt('schema_enforcement_failed')
+  }
   const text = data.content.find(c => c.type === 'text')?.text ?? '{}'
   return { content: text, backend: 'claude', model, latency_ms: Date.now() - t0 }
 }
@@ -246,9 +259,10 @@ export interface RouterResult {
 
 /**
  * Route inference request through the constitutional backend chain.
- * Returns first successful response. Throws only if ALL backends fail.
+ * Returns first success. A policy or schema stop terminates the chain.
  */
 export async function routeInference(req: InferenceRequest): Promise<RouterResult> {
+  if (req.model) requireRetentionApproval(req.model)
   const errors: string[] = []
 
   for (const [, fn] of BACKEND_CHAIN) {
@@ -256,6 +270,7 @@ export async function routeInference(req: InferenceRequest): Promise<RouterResul
       const result = await fn(req)
       return { ...result, fallback_count: errors.length }
     } catch (e) {
+      if (e instanceof ClaudeHalt) throw e
       errors.push(e instanceof Error ? e.message : String(e))
     }
   }

@@ -308,7 +308,7 @@ async def _research_claims(topic: str, api_key: str) -> list[str]:
         max_tool_rounds=6,
     )
     # Parse claims from numbered list output
-    lines = result.output.strip().splitlines()
+    lines = result.require_output().strip().splitlines()
     claims: list[str] = []
     for line in lines:
         line = line.strip()
@@ -348,6 +348,8 @@ async def run_pipeline(topic: str, claims: list[str] | None = None,
 
     # Stage 1 — deep research
     _api_key = os.environ.get("ANTHROPIC_API_KEY", "") if live else ""
+    if live and _api_key:
+        from agents.agent_halt import AgentHalt
 
     if live and _api_key and claims is None:
         try:
@@ -355,6 +357,8 @@ async def run_pipeline(topic: str, claims: list[str] | None = None,
             result.stage_results["deep_researcher"] = (
                 f"Researched {len(claims)} claims via web search tools"
             )
+        except AgentHalt:
+            raise
         except Exception as exc:  # noqa: BLE001
             result.stage_results["deep_researcher"] = f"research fallback: {exc}"
 
@@ -397,7 +401,7 @@ async def run_pipeline(topic: str, claims: list[str] | None = None,
                 role="batch_processor", task=batch_task,
                 api_key=_api_key, namespace=f"pipeline:{topic[:32]}", max_tool_rounds=4,
             )
-            result.stage_results["batch_processor"] = batch_r.output[:2000]
+            result.stage_results["batch_processor"] = batch_r.require_output()[:2000]
 
             # Stage 4 — chronologist: narrate the lineage
             chron_task = (
@@ -415,8 +419,10 @@ async def run_pipeline(topic: str, claims: list[str] | None = None,
                 role="chronologist", task=chron_task,
                 api_key=_api_key, namespace=f"pipeline:{topic[:32]}", max_tool_rounds=3,
             )
-            result.stage_results["chronologist"] = chron_r.output[:2000]
+            result.stage_results["chronologist"] = chron_r.require_output()[:2000]
 
+        except AgentHalt:
+            raise
         except Exception as exc:  # noqa: BLE001
             result.stage_results["synthesis_error"] = str(exc)
 

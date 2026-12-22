@@ -14,6 +14,7 @@ import 'fake-indexeddb/auto'
 
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest'
 import { EventStore, EventStoreError } from '../../src/event/store.js'
+import { readAfterConfirmed } from '../../src/projection/read-after-confirmed.js'
 import { EventType, RetentionClass } from '../../src/core/types.js'
 import type { UUIDv7, SHA256Hex } from '../../src/core/types.js'
 
@@ -196,6 +197,32 @@ describe('EventStore.getAll', () => {
 })
 
 // ── EventStore.getSince ───────────────────────────────────
+
+describe('WS-1222-04 confirmed cursor handoff', () => {
+  it('resumes with event 41 on a second handle to the same journal', async () => {
+    const stream = uniqueStreamId()
+    const first = new EventStore(stream)
+    await first.open()
+    for (let n = 1; n <= 100; n++) {
+      await first.append(EventType.SYSTEM_OUTPUT, { n }, 'p', 'v1', '1', RetentionClass.STANDARD, FIXED_TS + n)
+    }
+    const processed = (await first.getAll()).slice(0, 40)
+    const confirmed = processed[39]!
+    const second = new EventStore(stream)
+    await second.open()
+    const pending = await readAfterConfirmed(second, confirmed)
+    expect(pending).toHaveLength(60)
+    expect([...processed, ...pending].map(event => event.payload))
+      .toEqual(Array.from({ length: 100 }, (_, i) => ({ n: i + 1 })))
+    expect(await readAfterConfirmed(second, pending[59]!)).toEqual([])
+    await expect(readAfterConfirmed(second, { ...confirmed, stream_id: uniqueStreamId() }))
+      .rejects.toThrow('Unconfirmed event cursor')
+    await expect(readAfterConfirmed(second, { ...confirmed, self_hash: pending[0]!.self_hash }))
+      .rejects.toThrow('Unconfirmed event cursor')
+    const gap = { getSince: async () => [confirmed, ...pending.slice(1)] }
+    await expect(readAfterConfirmed(gap, confirmed)).rejects.toThrow('Discontinuous event stream')
+  })
+})
 
 describe('EventStore.getSince', () => {
   it('returns events at or after the given sequence', async () => {

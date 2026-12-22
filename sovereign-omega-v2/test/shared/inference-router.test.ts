@@ -20,6 +20,43 @@ afterEach(() => {
   vi.unstubAllEnvs()
 })
 
+describe('WS-1222-01 Claude response and retention', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_CLAUDE_API_KEY', 'synthetic')
+    vi.stubEnv('VITE_DASHSCOPE_API_KEY', 'synthetic')
+    vi.stubEnv('VITE_DASHSCOPE_BASE_URL', 'https://fallback.invalid')
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url !== 'https://api.anthropic.com/v1/messages') throw new Error('offline')
+      return {
+        ok: true, status: 200,
+        json: async () => ({
+          stop_reason: 'schema_enforcement_failed',
+          content: [{ type: 'text', text: '{"ok":true}' }],
+        }),
+      }
+    })
+  })
+
+  it('discards a 200 schema failure and stops before the next provider', async () => {
+    await expect(routeInference({ systemPrompt: 'S', userMessage: 'U', model: 'claude-haiku-4-5' }))
+      .rejects.toThrow('schema_enforcement_failed')
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('https://api.anthropic.com/v1/messages')
+  })
+
+  it('blocks an unverified Opus 5.6 environment override before sending data to Claude', async () => {
+    vi.stubEnv('VITE_CLAUDE_MODEL', 'claude-opus-5-6')
+    await expect(routeInference({ systemPrompt: 'S', userMessage: 'U' }))
+      .rejects.toThrow('opus_retention_unverified')
+    expect(fetchMock.mock.calls.some(([url]) => /anthropic\.com|fallback\.invalid/.test(url))).toBe(false)
+  })
+
+  it('blocks a direct Opus 5.6 request before routing', async () => {
+    await expect(routeInference({ systemPrompt: 'S', userMessage: 'U', model: 'claude-opus-5-6' }))
+      .rejects.toThrow('opus_retention_unverified')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
 describe('opt-in OpenAI backend gating', () => {
   it('never calls the chat edge function when VITE_ENABLE_OPENAI is unset', async () => {
     fetchMock.mockRejectedValue(new Error('network down'))

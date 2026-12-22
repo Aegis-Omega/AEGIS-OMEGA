@@ -201,8 +201,8 @@ async def check_output(
                 namespace="red_team",
                 max_tool_rounds=2,
             )
+            audit_low = audit_result.require_output().lower()
             live_audit_ran = True
-            audit_low = audit_result.output.lower()
             if "concerns:" in audit_low or "violation" in audit_low or "flag" in audit_low:
                 # Extract concerns from the ai_safety agent
                 concern_lines = [
