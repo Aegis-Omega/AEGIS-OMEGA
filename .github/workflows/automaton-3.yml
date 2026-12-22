@@ -133,6 +133,8 @@ jobs:
           if [[ -f "$plan" ]]; then cp "$plan" "$replay/EXPERIMENT_PLAN.json"; fi
           (
             cd "$replay"
+            # SHA256SUMS is excluded from find, so it is never read while written.
+            # shellcheck disable=SC2094
             find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' \
               | LC_ALL=C sort \
               | xargs sha256sum > SHA256SUMS

@@ -27,7 +27,7 @@ jobs:
         run: |
           gcloud builds submit \
             --config hub/cloudbuild.yaml \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
 
   deploy-platform:
     name: Deploy Platform Picker (platform.aegisomega.com)
@@ -47,7 +47,7 @@ jobs:
           gcloud builds submit \
             --config platform-picker/cloudbuild.yaml \
             --substitutions=_DASHSCOPE_API_KEY=${{ secrets.DASHSCOPE_API_KEY }} \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
 
   deploy-hooks:
     name: Deploy Hook Generator (hooks.aegisomega.com)
@@ -67,7 +67,7 @@ jobs:
           gcloud builds submit \
             --config hook-generator/cloudbuild.yaml \
             --substitutions=_DASHSCOPE_API_KEY=${{ secrets.DASHSCOPE_API_KEY }} \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
 
   deploy-calendar:
     name: Deploy Content Calendar (calendar.aegisomega.com)
@@ -87,7 +87,7 @@ jobs:
           gcloud builds submit \
             --config content-calendar/cloudbuild.yaml \
             --substitutions=_DASHSCOPE_API_KEY=${{ secrets.DASHSCOPE_API_KEY }} \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
 
   deploy-cockpit:
     name: Deploy Cockpit (cockpit.aegisomega.com)
@@ -106,7 +106,7 @@ jobs:
         run: |
           gcloud builds submit \
             --config cockpit/cloudbuild.yaml \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
 
   deploy-bridge:
     name: Deploy Bridge (aegis-vertex.aegisomega.com)
@@ -125,4 +125,4 @@ jobs:
         run: |
           gcloud builds submit \
             --config sovereign-omega-v2/cloudbuild.yaml \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
