@@ -81,7 +81,7 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 | **Payment provider** | **PayPal** (hub) + dead Gumroad (tools) | `DEPLOY.md` says Lemon Squeezy; `CONSTITUTIONAL_DECLARATION.md`/`README.md` say Gumroad $19; `CLAUDE.md` cites a `verify-payment` fn that doesn't exist (it's `verify-paypal`) |
 | **Price** | $48 / $498 + free | docs say "$19 each" |
 | **Deploy target** | Cloud Run (`deploy.yml`) | `CLAUDE.md`/`DEPLOY.md` say Vercel; `vercel.json` builds hub only |
-| **GTM** | $19 tools still build & deploy | `GTM_ENGINEERING_SPEC.md` ordered them killed + Stripe SaaS — never done |
+| **GTM** | $19 tools still build & deploy | `docs/archive/2026-12-22/GTM_ENGINEERING_SPEC.md` ordered them killed + Stripe SaaS — never done |
 | **Region** | europe-west3 | `vertex/serve.py` header says us-central1 |
 | **Frozen SHAs** | `CLAUDE.md` table | `main.tsx` displays different (stale) abbreviated SHAs |
 
