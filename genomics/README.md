@@ -75,7 +75,7 @@ three real runtime layers on top of the called variants:
 
 1. **Governed inference** — the clinical interpretation is produced by a Claude call
    through the runtime's own client factory (`sovereign-omega-v2/python/anth_client.py`),
-   default model `claude-opus-4-8` (`AEGIS_SWARM_MODEL`).
+   default model `claude-opus-5-6` (`AEGIS_SWARM_MODEL`).
 2. **Prompt caching** — the stable constitutional/clinical framing is sent as a
    `cache_control: ephemeral` block via the runtime's exact helper `make_cached_system`.
    Only the per-patient variant list is uncached.

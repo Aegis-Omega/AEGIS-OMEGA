@@ -184,7 +184,7 @@ export class ConstitutionalClaudeClient {
   /** Quick one-shot call for simple queries. Uses Haiku for speed. */
   async quickAsk(
     question: string,
-    model = 'claude-haiku-4-5-20251001',
+    model = 'claude-haiku-5-5',
     maxTokens = 1024,
   ): Promise<ConstitutionalResponse> {
     return this.send({
@@ -194,11 +194,11 @@ export class ConstitutionalClaudeClient {
     })
   }
 
-  /** Send with extended thinking enabled (Sonnet/Opus only). */
+  /** Send with adaptive thinking at the requested effort. */
   async think(
     messages: readonly ConstitutionalMessage[],
-    model = 'claude-sonnet-4-6',
-    thinkingBudget = 8000,
+    model = 'claude-sonnet-5-6',
+    effort: 'low' | 'medium' | 'high' = 'high',
     maxTokens = 16000,
   ): Promise<ConstitutionalResponse> {
     const systemPrompt = AEGIS_CONSTITUTIONAL_SYSTEM_PROMPT
@@ -213,10 +213,8 @@ export class ConstitutionalClaudeClient {
       model,
       max_tokens: maxTokens,
       system: systemPrompt,
-      thinking: {
-        type: 'enabled',
-        budget_tokens: thinkingBudget,
-      },
+      thinking: { type: 'adaptive' },
+      output_config: { effort },
       messages: messages.map(m => ({
         role: m.role as 'user' | 'assistant',
         content: m.content,
