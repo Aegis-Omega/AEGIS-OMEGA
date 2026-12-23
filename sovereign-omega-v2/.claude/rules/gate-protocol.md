@@ -6,9 +6,8 @@ The eight-gate build protocol is enforced in strict sequence. No gate may be
 skipped, combined with another gate, or declared passing without running its
 designated test command. The commands are specified in AGENTS.md.
 
-If a gate fails, the agent must stop, report the failure in the format defined
-in AGENTS.md, and wait for operator instruction. The agent must never attempt
-to self-correct a gate failure by weakening the test, modifying the assertion,
+If a gate fails, do not go on to the next one: fix the root cause and run the
+gate again. Never get to green by weakening the test, modifying the assertion,
 or rewriting the module to pass without fixing the underlying issue.
 
 Gate 1 is the foundation. If canonicalizeJCS produces different output for the
