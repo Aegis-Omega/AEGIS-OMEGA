@@ -187,6 +187,9 @@ jobs:
       - name: Run SystemSpec validator tests
         run: python python/tests/test_system_spec.py
 
+      - name: Run SystemSpec runtime tests
+        run: python python/tests/test_system_runtime.py
+
       - name: Run hardware_config fixed-point tests
         run: python python/tests/test_hardware_config.py
 
