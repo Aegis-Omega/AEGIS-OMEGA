@@ -10,7 +10,7 @@
     "generator": "scripts/build-cognitive-manifest.py",
     "repository": "Aegis-Omega/AEGIS-OMEGA",
     "source_ref": "main",
-    "parent_state_hash": "c2e9f594563a3ba1c56ee24d6ad122ca1aceecb408d64395da765e62c595f6df",
+    "parent_state_hash": "ab6370899599cd2fd5e7ca473f444c9da8c39f3dc52569c7a9311ca429103dd4",
     "signature_mode": "GITHUB_OIDC_ATTESTATION"
   },
   "hashing": {
@@ -20,19 +20,19 @@
     "skills_root_scope": "canonical ordered array of path, sha256, and size_bytes",
     "state_hash_scope": "canonical manifest with state_hash omitted"
   },
-  "skills_root_hash": "7ea79f4d61c44c9f916121f33f00b329c8cd750d73914b39c9c7fee347c2531b",
+  "skills_root_hash": "56b8cf08eb6c891e0c609876b5f1e4b67a9b20e16ec6de2a0aa0cbf24cbe0d86",
   "rotational_axis": {
     "axis_3": {
       "focus": "kinetic_entropy",
-      "manifest_hash": "eb364c1cdcbb56cf884b3d6b86872f9c2493b18a19bce52c5739550cb13426bc"
+      "manifest_hash": "0950ff04f2255dc7e05a6b9dee108a34b006e07fab92a6076c26715df17fb6b7"
     },
     "axis_6": {
       "focus": "dynamic_mutation",
-      "manifest_hash": "67d00baf99122748a462cb1282a018d659fd6ec6fa6d44a20dde29eaf437279b"
+      "manifest_hash": "10cc82740f5c13ec854d1200935bb631b4852aaea65f5b50d9db7cf1a1e609cd"
     },
     "axis_9": {
       "focus": "immutable_truth",
-      "manifest_hash": "b5d1b45f50444d7234a93c9f3e5360f182f1b4df8c4461e29bbe12af80b11862"
+      "manifest_hash": "11524dcae01ee019daba08810f5024d40e3a92aec51a191b39feafaef12e96d1"
     }
   },
   "cognitive_state": {
@@ -71,7 +71,7 @@
     },
     "skills": {
       "count": 62,
-      "root_hash": "7ea79f4d61c44c9f916121f33f00b329c8cd750d73914b39c9c7fee347c2531b",
+      "root_hash": "56b8cf08eb6c891e0c609876b5f1e4b67a9b20e16ec6de2a0aa0cbf24cbe0d86",
       "entries": [
         {
           "name": "run-aegis",
@@ -154,8 +154,8 @@
         {
           "name": "claude-api-ref",
           "path": "sovereign-omega-v2/.claude/skills/claude-api-ref/SKILL.md",
-          "sha256": "f6264e3ad0be609fd0d1c9dd7a84e7d90b22dcff33742554ccb6ce97f6330cca",
-          "size_bytes": 4861
+          "sha256": "82e92c49bad416d7921e66a78292102e4e352be04f0da0fc2504e3bb2638492d",
+          "size_bytes": 4196
         },
         {
           "name": "compact",
@@ -226,8 +226,8 @@
         {
           "name": "enterprise",
           "path": "sovereign-omega-v2/.claude/skills/enterprise/SKILL.md",
-          "sha256": "f3d5a3a23714da1c7eec9a8b508748d7c37ff0d1e89852b422b67226ce26f5ab",
-          "size_bytes": 9808
+          "sha256": "a363b397b3288f473855b40a8fe8cc68d4f302645239f746eced0d937dc27ae2",
+          "size_bytes": 9790
         },
         {
           "name": "evening-seal",
@@ -488,5 +488,5 @@
       "on_success": "broadcast-attested-verified-event-stream"
     }
   },
-  "state_hash": "ab6370899599cd2fd5e7ca473f444c9da8c39f3dc52569c7a9311ca429103dd4"
+  "state_hash": "358a8f1cc3a608bebb6636b1d6878fab6ca74484cef40e55003cbfba73391336"
 }

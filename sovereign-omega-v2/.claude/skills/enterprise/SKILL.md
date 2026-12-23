@@ -13,7 +13,7 @@ description: Anthropic Enterprise + Google Cloud integration for AEGIS Omega. Co
 
 ### What enterprise gives you
 - Higher rate limits (RPM/TPM)
-- claude-opus-4-8 / claude-sonnet-4-6 at scale
+- claude-opus-5-6 / claude-sonnet-5-6 at scale
 - Usage tracking per workspace/team
 - SSO (SAML/SCIM) for team management
 - Extended context (200K tokens on Opus/Sonnet)
@@ -74,7 +74,7 @@ Every call, regardless of backend, produces a `ConstitutionalAuditRecord`:
 ```bash
 # In hub/.env:
 VITE_CLAUDE_API_KEY=sk-ant-...
-VITE_CLAUDE_MODEL=claude-sonnet-4-6   # or claude-opus-4-8 for premium
+VITE_CLAUDE_MODEL=claude-sonnet-5-6   # or claude-opus-5-6 for premium
 
 # Remove or leave unset to keep Qwen primary:
 # VITE_DASHSCOPE_API_KEY=...  (if unset, DashScope fails → Claude is tried)
@@ -215,15 +215,13 @@ messages = [
 ]
 ```
 
-### Extended thinking (enterprise: claude-opus-4-8)
+### Adaptive thinking (enterprise: claude-opus-5-6)
 ```python
 response = anthropic.messages.create(
-  model="claude-opus-4-8",
+  model="claude-opus-5-6",
   max_tokens=16000,
-  thinking={
-    "type": "enabled",
-    "budget_tokens": 10000  # thinking budget
-  },
+  thinking={"type": "adaptive"},
+  output_config={"effort": "high"},
   messages=messages
 )
 ```
@@ -233,7 +231,7 @@ response = anthropic.messages.create(
 # For content calendar generation at scale:
 batch = anthropic.messages.batches.create(
   requests=[
-    {"custom_id": f"week-{i}", "params": {"model": "claude-sonnet-4-6", ...}}
+    {"custom_id": f"week-{i}", "params": {"model": "claude-sonnet-5-6", ...}}
     for i in range(4)
   ]
 )
@@ -267,7 +265,7 @@ curl -X POST https://api.anthropic.com/v1/messages \
   -H "x-api-key: $ANTHROPIC_API_KEY" \
   -H "anthropic-version: 2023-06-01" \
   -H "content-type: application/json" \
-  -d '{"model":"claude-sonnet-4-6","max_tokens":10,"messages":[{"role":"user","content":"ping"}]}'
+  -d '{"model":"claude-sonnet-5-6","max_tokens":10,"messages":[{"role":"user","content":"ping"}]}'
 
 # Expected: {"content":[{"type":"text","text":"pong"}],...}
 
