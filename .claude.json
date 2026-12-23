@@ -10,7 +10,7 @@
     "generator": "scripts/build-cognitive-manifest.py",
     "repository": "Aegis-Omega/AEGIS-OMEGA",
     "source_ref": "main",
-    "parent_state_hash": "b0c1e7d9032f13f4ba42552713225ff8390d8b19f82c7b9203de9207fd3e5008",
+    "parent_state_hash": "d492e3b71256196393d042d47cbb0c1da1e84a58fd9730cb10db7082eb7a550c",
     "signature_mode": "GITHUB_OIDC_ATTESTATION"
   },
   "hashing": {
@@ -410,5 +410,5 @@
       "on_success": "broadcast-attested-verified-event-stream"
     }
   },
-  "state_hash": "d492e3b71256196393d042d47cbb0c1da1e84a58fd9730cb10db7082eb7a550c"
+  "state_hash": "016b9859c32ae7d387a0a07118a42dcb220a4b0c8a70d8e114cc0d9500445d6a"
 }
