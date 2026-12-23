@@ -1,0 +1,84 @@
+name: DevOps Auto-Review
+
+# Deterministic, zero-LLM-spend PR review gate for CI/CD, IaC, and agent configs.
+# Complements repository-enforcement.yml (which already runs actionlint v1.7.12).
+
+on:
+  pull_request:
+    paths:
+      - ".github/**"
+      - ".coderabbit.yaml"
+      - ".agents/**"
+      - "**/Dockerfile*"
+      - "cloudbuild*.yaml"
+      - "docker-compose*.yml"
+      - "terraform/**"
+      - "vercel.json"
+      - "scripts/check_devops_policies.py"
+      - "scripts/test_check_devops_policies.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: devops-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  devops-review:
+    name: aegis / devops-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+
+      - name: Run DevOps policy unit tests
+        env:
+          PYTHONPATH: scripts
+        run: python3 -m unittest scripts/test_check_devops_policies.py
+
+      - name: Check CI/CD DevOps policies
+        run: python3 scripts/check_devops_policies.py --root . --github-annotations
+
+      - name: Validate JSON and Python agent configs
+        run: |
+          python3 - <<'PY'
+          import json, py_compile
+          from pathlib import Path
+
+          json_targets = list(Path(".agents").glob("*.json"))
+          vercel = Path("vercel.json")
+          if vercel.is_file():
+              json_targets.append(vercel)
+          for p in sorted(json_targets):
+              json.loads(p.read_text(encoding="utf-8"))
+              print(f"JSON OK: {p}")
+
+          for p in sorted(Path(".agents/hooks").glob("*.py")):
+              py_compile.compile(str(p), doraise=True)
+              print(f"PY OK: {p}")
+          PY
+
+      - name: Validate YAML configs (when PyYAML is available)
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          try:
+              import yaml
+          except ImportError:
+              print("PyYAML not installed; skipping YAML parse check")
+              raise SystemExit(0)
+
+          targets = [Path(".coderabbit.yaml"), Path(".github/dependabot.yml"), Path(".github/workflows/devops-review.yml")]
+          for p in targets:
+              if p.is_file():
+                  yaml.safe_load(p.read_text(encoding="utf-8"))
+                  print(f"YAML OK: {p}")
+          PY
