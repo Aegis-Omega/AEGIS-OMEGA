@@ -1,15 +1,18 @@
 {
-  "model": "claude-opus-4-8",
+  "model": "sonnet",
+  "effortLevel": "medium",
+  "workflowSizeGuideline": "small",
+  "workflowKeywordTriggerEnabled": false,
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Write|Edit",
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit",
         "hooks": [
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PROJECT_DIR:-$PWD}/.claude/hooks/pre-write-tier.sh\"",
             "timeout": 10,
-            "statusMessage": "AEGIS: membrane (frozen-file guard)"
+            "statusMessage": "AEGIS: frozen-file and secret guard"
           }
         ]
       },
@@ -25,39 +28,39 @@
         ]
       }
     ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR:-$PWD}/.claude/hooks/audit-log.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
+        "matcher": "startup",
         "hooks": [
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PROJECT_DIR:-$PWD}/.claude/hooks/session-start.sh\"",
             "async": true,
             "timeout": 300,
-            "statusMessage": "AEGIS: session-start (deps + orient)"
+            "statusMessage": "AEGIS: installing dependencies"
           }
         ]
-      }
-    ],
-    "UserPromptSubmit": [
+      },
       {
+        "matcher": "startup|resume|compact",
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-$PWD}/.claude/hooks/user-prompt-intake.sh\"",
-            "timeout": 15,
-            "statusMessage": "AEGIS: metacog intake"
-          }
-        ]
-      }
-    ],
-    "PostCompact": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-$PWD}/.claude/hooks/post-compact-reanchor.sh\"",
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-$PWD}/.claude/hooks/session-context.sh\"",
             "timeout": 30,
-            "statusMessage": "AEGIS: re-anchor manifold"
+            "statusMessage": "AEGIS: session context"
           }
         ]
       }
@@ -69,7 +72,7 @@
             "type": "command",
             "command": "bash \"${CLAUDE_PROJECT_DIR:-$PWD}/.claude/hooks/stop-constitutional-seal.sh\"",
             "timeout": 60,
-            "statusMessage": "AEGIS: constitutional seal"
+            "statusMessage": "AEGIS: frozen-file and typecheck seal"
           }
         ]
       }
@@ -117,7 +120,6 @@
       "Bash(git checkout *)",
       "Bash(git fetch *)",
       "Bash(git branch *)",
-      "Bash(bash /home/user/AEGIS-OMEGA/.claude/hooks/pre-commit-gate.sh*)",
       "mcp__github__pull_request_read",
       "mcp__github__list_pull_requests",
       "mcp__github__list_branches",
