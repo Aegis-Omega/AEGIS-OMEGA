@@ -1,5 +1,5 @@
 # Build context: repo root (docker build -f hook-generator/Dockerfile .)
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /app
 COPY packages/shared ./packages/shared
 COPY hook-generator/package*.json ./hook-generator/
