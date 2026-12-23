@@ -17,17 +17,17 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
       - name: Build and push
         run: |
           gcloud builds submit \
             --config hub/cloudbuild.yaml \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
 
   deploy-platform:
     name: Deploy Platform Picker (platform.aegisomega.com)
@@ -36,18 +36,18 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
       - name: Build and push
         run: |
           gcloud builds submit \
             --config platform-picker/cloudbuild.yaml \
             --substitutions=_DASHSCOPE_API_KEY=${{ secrets.DASHSCOPE_API_KEY }} \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
 
   deploy-hooks:
     name: Deploy Hook Generator (hooks.aegisomega.com)
@@ -56,18 +56,18 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
       - name: Build and push
         run: |
           gcloud builds submit \
             --config hook-generator/cloudbuild.yaml \
             --substitutions=_DASHSCOPE_API_KEY=${{ secrets.DASHSCOPE_API_KEY }} \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
 
   deploy-calendar:
     name: Deploy Content Calendar (calendar.aegisomega.com)
@@ -76,18 +76,18 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
       - name: Build and push
         run: |
           gcloud builds submit \
             --config content-calendar/cloudbuild.yaml \
             --substitutions=_DASHSCOPE_API_KEY=${{ secrets.DASHSCOPE_API_KEY }} \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
 
   deploy-cockpit:
     name: Deploy Cockpit (cockpit.aegisomega.com)
@@ -96,17 +96,17 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
       - name: Build and push
         run: |
           gcloud builds submit \
             --config cockpit/cloudbuild.yaml \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
 
   deploy-bridge:
     name: Deploy Bridge (aegis-vertex.aegisomega.com)
@@ -115,14 +115,14 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: google-github-actions/auth@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: google-github-actions/auth@c200f3691d83b41bf9bbd8638997a462592937ed
         with:
           workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
-      - uses: google-github-actions/setup-gcloud@v2
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f
       - name: Build and push
         run: |
           gcloud builds submit \
             --config sovereign-omega-v2/cloudbuild.yaml \
-            --project=$PROJECT_ID .
+            --project="$PROJECT_ID" .
