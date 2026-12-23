@@ -7,7 +7,7 @@ edition = "2021"
 # both present in the offline cargo cache. serde_json default features use BTreeMap for
 # objects, so keys serialize in sorted order — matching Python canon()'s sort_keys=True.
 [dependencies]
-sha2 = "0.10"
+sha2 = "0.11"
 serde_json = "1.0"
 
 [[bin]]
