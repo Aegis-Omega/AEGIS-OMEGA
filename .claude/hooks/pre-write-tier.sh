@@ -1,87 +1,30 @@
 #!/bin/bash
-# L6 ASSESS: dynamic tier classification before every Write/Edit.
-# Frozen files → permissionDecision:deny (membrane protection).
-# All others → additionalContext with tier + constitutional constraints.
-
+# PreToolUse Write|Edit: hard denies only, no advisory text.
+#  - frozen constitutional files (SHA-256 anchored; change only with /guardian APPROVED)
+#  - .env files and private keys (never committed, never written by an agent)
 set -uo pipefail
 
-INPUT=$(cat)
-FILE_PATH=$(echo "$INPUT" | python3 -c "
-import sys, json
+FILE_PATH=$(python3 -c '
+import json, sys
 try:
-    d = json.load(sys.stdin)
-    print(d.get('tool_input', {}).get('file_path', ''))
+    print(json.load(sys.stdin).get("tool_input", {}).get("file_path", ""))
 except Exception:
-    print('')
-" 2>/dev/null || echo "")
+    print("")
+' 2>/dev/null)
+[ -z "$FILE_PATH" ] && exit 0
 
-if [ -z "$FILE_PATH" ]; then
-  exit 0
+REASON=""
+if echo "$FILE_PATH" | grep -qE '(^|/)python/(gate|dna|router)\.py$'; then
+  REASON="$(basename "$FILE_PATH") is a frozen constitutional file (SHA-256 anchored). Change it only with /guardian APPROVED; check with: cd sovereign-omega-v2 && node scripts/verify-hashes.mjs"
+elif echo "$FILE_PATH" | grep -qE '(^|/)\.env(\.[A-Za-z0-9_-]+)?$' && ! echo "$FILE_PATH" | grep -qE '\.env\.(example|sample|template)$'; then
+  REASON="$(basename "$FILE_PATH") holds secrets. Agents never write .env files; put the variable name in .env.example and ask the operator."
+elif echo "$FILE_PATH" | grep -qE '\.(pem|key|p12|pfx)$|(^|/)id_(rsa|ed25519|ecdsa)$'; then
+  REASON="$(basename "$FILE_PATH") looks like a private key. Agents never write key material."
 fi
 
-# ── Frozen-file membrane check (T0_ABORT) ──────────────────────────────────
-if echo "$FILE_PATH" | grep -qE "(python/(gate|dna|router)\.py)$"; then
-  BASENAME=$(basename "$FILE_PATH")
-  BASENAME="$BASENAME" python3 <<'PYEOF'
+[ -z "$REASON" ] && exit 0
+REASON="$REASON" python3 -c '
 import json, os
-bn = os.environ['BASENAME']
-print(json.dumps({
-  'systemMessage': f'T0_ABORT: {bn} is constitutionally frozen. Requires /guardian APPROVED.',
-  'hookSpecificOutput': {
-    'hookEventName': 'PreToolUse',
-    'permissionDecision': 'deny',
-    'permissionDecisionReason': (
-      f'{bn} is a frozen constitutional file (SHA-256 anchored). '
-      'Modification requires /guardian APPROVED. '
-      'Run: cd sovereign-omega-v2 && node scripts/verify-hashes.mjs'
-    )
-  }
-}))
-PYEOF
-  exit 0
-fi
-
-# ── Tier classification ─────────────────────────────────────────────────────
-TIER="T2"
-RULE="No T4/T5 in src/. Read before edit. Classify tier."
-
-if echo "$FILE_PATH" | grep -qE "src/(core|event|gate)/.*\.ts$"; then
-  TIER="T0"
-  RULE="canonicalizeJCS only | No Date.now() except uuid.ts | No JSON.stringify for integrity | deepFreeze after construction | IndexedDBSequenceAllocator not array.length"
-elif echo "$FILE_PATH" | grep -qE "src/(constitutional|consensus)/.*\.ts$"; then
-  TIER="T1"
-  RULE="certifyMartingale+assertMartingaleAnchored | BFT quorum at φ=0.6180339887 | Bernstein bounds not Hoeffding | No Set/Map in ProjectionState | arrays only"
-elif echo "$FILE_PATH" | grep -qE "aegis-cl-psi/src/.*\.rs$"; then
-  TIER="T2"
-  RULE="BTreeMap/BTreeSet only (never HashMap) | to_be_bytes() always | saturating_add/mul | f64→value.to_bits().to_be_bytes() | verify_chain() required | GENESIS=[0u8;32]"
-elif echo "$FILE_PATH" | grep -qE "aegis-runtime/src/.*\.rs$"; then
-  TIER="T2"
-  RULE="Seven-Pillar contract | BTreeMap only | StateAnchor+DomainFirewall+AffineCanvas+SemanticGraph+ValidationDFA+GossipEmitter+HysteresisFilter"
-elif echo "$FILE_PATH" | grep -qE "sovereign-omega-v2/src/.*\.ts$"; then
-  TIER="T2"
-  RULE="No Set/Map in ProjectionState | .js imports | 150-line soft limit | deepFreeze state | version mismatch=hard abort"
-elif echo "$FILE_PATH" | grep -qE "python/.*\.py$"; then
-  TIER="T2"
-  RULE="No time.time() in determinism paths | PGCS before TGCS | corruption_count must equal 0"
-elif echo "$FILE_PATH" | grep -qE "\.(ts|tsx)$"; then
-  TIER="T2"
-  RULE="No hardcoded secrets | use .env | check @shared components before duplicating"
-fi
-
-TIER="$TIER" RULE="$RULE" python3 <<'PYEOF'
-import json, os
-tier = os.environ['TIER']
-rule = os.environ['RULE']
-ctx = (
-    f'L6 PRE-WRITE ASSESS | Tier: {tier}\n'
-    f'{rule}\n'
-    'Protocol: ASSESS before LOCK | Read-before-Write enforced | No T4/T5 in src/'
-)
-print(json.dumps({
-    'hookSpecificOutput': {
-        'hookEventName': 'PreToolUse',
-        'additionalContext': ctx
-    }
-}))
-PYEOF
+print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse",
+      "permissionDecision": "deny", "permissionDecisionReason": os.environ["REASON"]}}))'
 exit 0

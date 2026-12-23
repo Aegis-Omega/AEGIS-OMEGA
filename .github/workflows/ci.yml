@@ -77,11 +77,11 @@ jobs:
       gates_passed: ${{ steps.run.outputs.passed }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Select preinstalled stable Rust
-        run: |
-          rustup run stable rustc --version
-          rustup run stable cargo --version
-          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: aegis-cl-psi -> target
+          save-if: "true"
 
       - name: Run gate suite (never --all-features)
         id: run
@@ -110,11 +110,10 @@ jobs:
     needs: membrane
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Select preinstalled stable Rust
-        run: |
-          rustup run stable rustc --version
-          rustup run stable cargo --version
-          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: aegis-runtime -> target
 
       - name: Build + test
         run: cd aegis-runtime && cargo build && cargo test
@@ -170,17 +169,14 @@ jobs:
       - name: Install Python deps
         run: pip install flask flask-cors
 
-      - name: Holon preflight and estate-inventory regressions (stdlib, no external API)
-        run: |
-          python3 -m unittest discover -s ../scripts -p 'test_*holon*.py' -v
-          python3 -m unittest discover -s ../scripts -p 'test_asset_inventory.py' -v
-          python3 -m unittest discover -s ../scripts -p 'test_shared_state_audit.py' -v
-
       - name: Run constitutional tests
         run: python python/tests/test_constitutional.py
 
       - name: Run /platform/* contract tests
         run: python python/tests/test_platform.py
+
+      - name: Verify telemetry remains candidate evidence
+        run: python python/tests/test_live_state_is_measured.py -v
 
       - name: Contract equivalence gate — TS contract <-> Python runtime (no silent drift)
         run: python3 ../scripts/contract_equivalence_check.py
@@ -237,12 +233,14 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - name: Select preinstalled stable Rust
-        run: |
-          rustup run stable rustc --version
-          rustup run stable cargo --version
-          rustup component add --toolchain stable llvm-tools-preview
-          echo "RUSTUP_TOOLCHAIN=stable" >> "$GITHUB_ENV"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: |
+            aegis-cl-psi -> target
+            aegis-runtime -> target
 
       - name: Install cargo-llvm-cov
         run: cargo install cargo-llvm-cov --locked

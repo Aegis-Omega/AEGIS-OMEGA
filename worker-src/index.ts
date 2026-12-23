@@ -105,8 +105,8 @@ async function runSwarm(objective: string, mode: string, apiKey: string): Promis
       'anthropic-version': '2023-06-01',
     },
     body: JSON.stringify({
-      model: 'claude-opus-4-8',
-      max_tokens: 4096,
+      model: 'claude-opus-5-6',
+      max_tokens: 16000,
       system: `You are the AEGIS constitutional swarm coordinator.
 Mode: ${mode}. Constitutional law: AdaptivePower(T) ≤ ReplayVerifiability(T). φ = ${PHI}.
 Respond ONLY with valid JSON — no markdown, no backticks.`,

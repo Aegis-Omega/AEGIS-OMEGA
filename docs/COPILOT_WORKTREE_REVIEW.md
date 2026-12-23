@@ -12,20 +12,19 @@ Start a review when any of these becomes true:
 
 ## Review Sequence
 
-Run:
+The PowerShell helper `scripts/review-copilot-worktree.ps1` was removed on 2026-12-22
+(#850); it was never wired anywhere. Run the same read-only steps with git directly:
 
 ```bash
-powershell -ExecutionPolicy Bypass -File scripts/review-copilot-worktree.ps1
+W=AEGIS--.worktrees/copilot-worktree-2026-05-29T02-23-08
+git -C "$W" status --short                          # worktree status
+git -C "$W" log --oneline bd9450be..HEAD            # commits past the baseline
+git -C "$W" diff --stat bd9450be                    # changed files and diff summary
+git -C "$W" diff --name-only bd9450be | cut -d/ -f1 | sort -u   # touched subsystems
 ```
 
-The helper prints:
-
-- worktree status and recent commits
-- changed files and diff summary
-- touched subsystems
-- findings-first review notes
-- suggested validation commands
-- integration guidance with explicit commit IDs when applicable
+Then write findings first, list the validation commands below for the touched
+subsystems, and name explicit commit IDs in any integration guidance.
 
 ## Validation Defaults
 
