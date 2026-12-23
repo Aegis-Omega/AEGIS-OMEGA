@@ -15,6 +15,7 @@ H = "a" * 40
 BASE = {
     "repo": "Aegis-Omega/AEGIS-OMEGA", "number": 7, "base": "main", "draft": False,
     "head_sha": H, "live_head_sha": H, "mergeable": True, "unresolved_threads": 0,
+    "changes_requested": 0, "statuses": [{"context": "ci/x", "state": "success"}],
     "files": ["docs/notes.md", "packages/aegis-py/aegis/x.py"],
     "checks": [{"name": n, "head_sha": H, "conclusion": "success", "app_id": 15368} for n in
                ("aegis / automaton-3", "aegis / automaton-2", "Body cites current head", "aegis / kernel-one",
@@ -47,7 +48,7 @@ def test_head_moved_denies():
 
 
 def test_unknowns_fail_closed():
-    for key in ("draft", "mergeable", "unresolved_threads"):
+    for key in ("draft", "mergeable", "unresolved_threads", "changes_requested", "statuses"):
         r = ev(**{key: None})
         assert r["outcome"] == "DENY", key
 
@@ -104,6 +105,10 @@ def test_snapshot_reads_every_page_of_check_runs(monkeypatch):
         url = args[-1]
         if url.endswith("/files?per_page=100"):
             return [[{"filename": "docs/a.md"}], [{"filename": "docs/b.md"}]]
+        if "/status?" in url:
+            return [{"total_count": 0, "statuses": []}]
+        if "/reviews?" in url:
+            return [[]]
         if "/check-runs" in url:
             run = {"name": "lint", "head_sha": H, "conclusion": "failure"}
             ok = {"name": "x", "head_sha": H, "conclusion": "success"}
@@ -118,6 +123,38 @@ def test_snapshot_reads_every_page_of_check_runs(monkeypatch):
     assert "CHECK_NOT_PASSING:lint:failure" in mg.evaluate(snap)["reasons"]
 
 
+def test_failing_or_pending_commit_status_denies():
+    for state in ("failure", "error", "pending"):
+        r = ev(statuses=[{"context": "ci/x", "state": state}])
+        assert r["outcome"] == "DENY" and f"STATUS_NOT_PASSING:ci/x:{state}" in r["reasons"]
+
+
+def test_requested_changes_deny():
+    assert "CHANGES_REQUESTED:1" in ev(changes_requested=1)["reasons"]
+
+
+def test_package_manifests_need_the_operator():
+    for path in ("package.json", "package-lock.json", "backend/package.json"):
+        assert ev(files=[path])["outcome"] == "NEEDS_OPERATOR", path
+
+
+def test_snapshot_reads_statuses_and_the_latest_review_verdicts(monkeypatch):
+    base = _fake_gh([{"filename": "docs/a.md"}], {None: {"nodes": [], "pageInfo": {"hasNextPage": False}}})
+    reviews = [{"user": {"login": u}, "state": s} for u, s in (
+        ("a", "CHANGES_REQUESTED"), ("a", "COMMENTED"), ("b", "CHANGES_REQUESTED"), ("b", "APPROVED"))]
+
+    def fake(*args):
+        if "/reviews" in args[-1]:
+            return [reviews]
+        if "/status?" in args[-1]:
+            return [{"total_count": 1, "statuses": [{"context": "ci/x", "state": "failure"}]}]
+        return base(*args)
+
+    monkeypatch.setattr(mg, "_gh", fake)
+    snap = mg.snapshot_from_gh("Aegis-Omega/AEGIS-OMEGA", 7)
+    assert snap["changes_requested"] == 1 and snap["statuses"] == [{"context": "ci/x", "state": "failure"}]
+
+
 def _fake_gh(files, threads_pages):
     def fake(*args):
         url = args[-1]
@@ -126,6 +163,10 @@ def _fake_gh(files, threads_pages):
             return {"data": {"repository": {"pullRequest": {"reviewThreads": threads_pages[cursor]}}}}
         if url.endswith("/files?per_page=100"):
             return [files]
+        if "/status?" in url:
+            return [{"total_count": 0, "statuses": []}]
+        if "/reviews?" in url:
+            return [[]]
         if "/check-runs" in url:
             return [{"total_count": 0, "check_runs": []}]
         if url.endswith("/pulls/7"):

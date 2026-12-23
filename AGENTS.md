@@ -61,20 +61,38 @@ authorized step → inspect real output → classify → record the delta.
 
 ## Changing code
 
-- Never write to `main` directly, never force-push, never rewrite history. Work on an explicit
-  branch; check its head before every push and verify the blob SHAs after.
-- **Merging is decided by evidence, not by a phrase.** Never run the gate from the PR checkout: the candidate
-  controls that copy and can print `ADMIT`. Load it from the base branch, outside the checkout:
-  `git fetch -q origin main && git show origin/main:scripts/merge_gate.py > "${TMPDIR:-/tmp}/merge_gate.py" && python3 -I "${TMPDIR:-/tmp}/merge_gate.py" --pr OWNER/REPO#N`
-  It snapshots the PR at its current exact head and takes the policy from the PR's base commit. `ADMIT`: an agent may merge. `NEEDS_OPERATOR` (workflows, migrations, payment,
-  policy or authority files): stop, say so once. `DENY`: do not merge. The RH lab PR is `never_merge`.
-  The repository ruleset and its required checks still apply.
-- In Claude Code cloud sessions the GitHub MCP server is retired and GraphQL is refused: use
-  `gh api` REST (`.../pulls/{n}/ccr/...` for review threads). The authority guard
-  (`scripts/claude-authority-guard.py`) on `main` still denies every shell `git push`, so a
-  session that loads this repo's hooks cannot push from the shell until the guard is narrowed to
-  `main` only (PR #847). Until then, push from a session that does not load these hooks, and never
-  to `main`.
+- Never write to `main` directly, never force-push, never rewrite history. Work on an
+  explicit branch; check its head before every push and verify the remote head after.
+- Push one explicit non-main branch: `git push -u origin <branch>`. The authority guard
+  (`scripts/claude-authority-guard.py`) allows exactly that. Never bypass it; if it blocks
+  you, hand the operator a `git format-patch` file. In Claude Code cloud sessions use
+  `gh api` REST (`.../pulls/{n}/ccr/...` for review threads and auto-merge).
+
+## Driving a PR to main without waiting
+
+Agents own their PRs end to end; the operator does not have to be asked or pinged.
+
+1. Open the PR, then turn on GitHub auto-merge (squash). GitHub merges only when every
+   required check on the current head is green, so no agent decides a merge on its own
+   judgment and nothing merges over red.
+   Before turning it on, run the merge gate. Never run it from the PR checkout: the candidate
+   controls that copy. Load it from the base branch:
+   `git fetch -q origin main && git show origin/main:scripts/merge_gate.py > "${TMPDIR:-/tmp}/merge_gate.py" && python3 -I "${TMPDIR:-/tmp}/merge_gate.py" --pr OWNER/REPO#N`
+   `ADMIT`: go on. `NEEDS_OPERATOR` (workflows, migrations, payment, policy, package or
+   authority files): stop and say so once. `DENY`: do not merge. The RH lab PR is `never_merge`.
+2. Keep it mergeable yourself: fix red required checks at the root cause, merge `main`
+   into the branch on conflict, regenerate `.claude.json` with
+   `scripts/build-cognitive-manifest.py --canonical-source-ref --parent-state-hash <main state_hash>`
+   after every main merge, and keep "Head: `<sha>`" in the body equal to the current head.
+3. A failure that is also red on `main` or comes from infrastructure (CircleCI runner,
+   Cloudflare/Vercel projects, rate limits) is not the PR's: note it once on the PR and
+   continue.
+4. Never skip, disable or weaken a test or a required check to get green.
+
+Still reserved for the operator's explicit word: the frozen files above, secrets and
+`.env`, billing and spending, branch protection and required-check sets, the authority
+guard and the `.claude/` permission and hook settings, deploys to production, and any PR another
+person or agent opened.
 - Frozen: `sovereign-omega-v2/python/gate.py`, `dna.py`, `router.py`. Never commit `.env`
   files or secrets.
 - Gate before a commit that touches TypeScript:

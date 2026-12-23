@@ -131,6 +131,8 @@
     "scripts/prepare-deployment.sh",
     "scripts/wire-custom-domain.sh",
     "scripts/merge_gate.py",
+    "*package.json",
+    "*package-lock.json",
     "scripts/test_merge_gate.py"
   ],
   "required_checks": [

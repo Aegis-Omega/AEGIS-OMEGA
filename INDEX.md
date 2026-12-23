@@ -115,12 +115,13 @@
 
 | Path | Purpose |
 |------|---------|
-| `.claude/settings.json` | Root hooks: SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop |
-| `.claude/hooks/session-start.sh` | npm deps + verify-hashes + manifold load |
-| `.claude/hooks/pre-commit-gate.sh` | Gate 8 enforcement before every git commit |
-| `.claude/hooks/pre-write-tier.sh` | L6 ASSESS tier classification before every write |
-| `.claude/hooks/post-write.sh` | Viability ring assertion after write |
-| `.claude/hooks/stop-constitutional-seal.sh` | Evening seal on session end |
+| `.claude/settings.json` | Root hooks: PreToolUse, PostToolUse, SessionStart, Stop |
+| `.claude/hooks/pre-write-tier.sh` | Deny writes to frozen constitutional files, `.env` files and key material |
+| `scripts/claude-authority-guard.py` | Allow `git push` only to an explicit non-main branch; deny force, `--all`, `--mirror`, `--delete` |
+| `.claude/hooks/audit-log.py` | Hash-chained audit entry per Bash/Write/Edit call (`.claude/metacog/chain.jsonl`, gitignored) |
+| `.claude/hooks/session-start.sh` | npm/python deps + `scripts/ground-truth.sh` (startup, async) |
+| `.claude/hooks/session-context.sh` | Branch, uncommitted count, frozen-hash verdict, audit-chain verdict (startup, resume, compact) |
+| `.claude/hooks/stop-constitutional-seal.sh` | Frozen-hash check, typecheck if TypeScript changed; blocks stop on failure |
 
 ---
 

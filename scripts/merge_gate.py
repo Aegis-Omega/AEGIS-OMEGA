@@ -11,6 +11,7 @@ can be checked by a machine and re-run by anyone:
 
 Conditions for ADMIT (all on the same head SHA, re-resolved just before merging):
   not draft · targets the protected base · mergeable · no unresolved review threads
+  · no reviewer still requesting changes · every commit status on the head successful
   · not in never_merge · touches no frozen path · at least `min_fresh_checks` check
   runs on the exact head, all successful, every required check present.
 A check run for a different head is STALE and is ignored, never counted as a pass.
@@ -86,6 +87,21 @@ def evaluate(pr: Mapping[str, Any], policy: Optional[Mapping[str, Any]] = None) 
     elif threads > 0:
         deny.append(f"UNRESOLVED_REVIEW_THREADS:{threads}")
 
+    requested = pr.get("changes_requested")
+    if not (isinstance(requested, int) and not isinstance(requested, bool)):
+        deny.append("REVIEW_DECISIONS_UNKNOWN")
+    elif requested > 0:
+        deny.append(f"CHANGES_REQUESTED:{requested}")
+    # Commit statuses (e.g. CircleCI, Vercel) are a separate API from check runs.
+    statuses = pr.get("statuses")
+    if not isinstance(statuses, list):
+        deny.append("STATUSES_UNKNOWN")
+    else:
+        for s in statuses:
+            if not isinstance(s, dict) or s.get("state") != "success":
+                s = s if isinstance(s, dict) else {}
+                deny.append(f"STATUS_NOT_PASSING:{s.get('context')}:{s.get('state')}")
+
     files = pr.get("files")
     if not isinstance(files, list) or not files:
         deny.append("FILE_LIST_MISSING")
@@ -160,6 +176,16 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
     runs = [r for page in pages for r in page["check_runs"]]
     if len(runs) != pages[0]["total_count"]:
         raise RuntimeError(f"check runs incomplete: {len(runs)} of {pages[0]['total_count']}")
+    # Combined status: the latest state of each context on the head.
+    pages = _gh("api", "--paginate", "--slurp", f"repos/{repo}/commits/{head}/status?per_page=100")
+    statuses = [{"context": s["context"], "state": s["state"]} for page in pages for s in page["statuses"]]
+    if len(statuses) != pages[0]["total_count"]:
+        raise RuntimeError(f"statuses incomplete: {len(statuses)} of {pages[0]['total_count']}")
+    pages = _gh("api", "--paginate", "--slurp", f"repos/{repo}/pulls/{number}/reviews?per_page=100")
+    # Oldest first. A later comment does not withdraw a reviewer's verdict; approval or dismissal does.
+    verdicts = {(r.get("user") or {}).get("login"): r["state"] for page in pages for r in page
+                if r["state"] in ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")}
+    changes_requested = sum(1 for v in verdicts.values() if v == "CHANGES_REQUESTED")
     threads: Optional[int] = None
     try:
         owner, name = repo.split("/")
@@ -188,7 +214,8 @@ def snapshot_from_gh(repo: str, number: int) -> dict:
     live = _gh("api", f"repos/{repo}/pulls/{number}")["head"]["sha"]
     return {"repo": pr["base"]["repo"]["full_name"], "number": number, "base": pr["base"]["ref"], "draft": pr["draft"],
             "head_sha": head, "base_sha": pr["base"]["sha"], "live_head_sha": live, "mergeable": pr.get("mergeable"),
-            "unresolved_threads": threads, "files": files,
+            "unresolved_threads": threads, "changes_requested": changes_requested, "statuses": statuses,
+            "files": files,
             "checks": [{"name": r["name"], "head_sha": r["head_sha"], "conclusion": r["conclusion"],
                         "id": r.get("id"), "app": (r.get("app") or {}).get("slug"),
                         "app_id": (r.get("app") or {}).get("id")} for r in runs]}
