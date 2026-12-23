@@ -59,7 +59,7 @@ export async function recordWorkflowEvent<T>(
   if (event_type === EventType.SUBAGENT_DELEGATED) {
     const cls = payload !== null && typeof payload === 'object' &&
       Object.hasOwn(payload, 'authority_class')
-      ? (payload as { authority_class: unknown }).authority_class
+      ? (payload as Record<string, unknown>)['authority_class']
       : undefined
     if (!Object.values(CapabilityClass).includes(cls as CapabilityClass)) {
       throw new RangeError('INVALID_SUBAGENT_AUTHORITY_CLASS')
