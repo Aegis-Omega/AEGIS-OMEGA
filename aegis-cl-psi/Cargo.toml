@@ -24,7 +24,7 @@ sha2 = "0.10"
 byteorder = "1.5"
 tracing = "0.1"
 ed25519-dalek = { version = "2", default-features = false, features = ["alloc"] }
-ureq = { version = "2", optional = true }
+ureq = { version = "3", optional = true }
 
 [dev-dependencies]
 # No additional dev deps — all test utilities are in-crate
