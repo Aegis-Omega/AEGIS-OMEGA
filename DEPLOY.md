@@ -103,7 +103,7 @@ supabase functions deploy restore-access
 Set secrets in the Supabase dashboard (or via CLI):
 ```bash
 supabase secrets set LS_WEBHOOK_SECRET=<from Lemon Squeezy dashboard>
-supabase secrets set GRANT_SECRET=aegis-omega-v1
+supabase secrets set GRANT_PRIVATE_KEY_JWK='<P-256 private key as JWK, never committed>'
 ```
 
 The `ls-webhook` function records purchases. `restore-access` re-issues grant tokens for returning buyers.

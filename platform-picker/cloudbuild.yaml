@@ -9,8 +9,6 @@ steps:
       - -t
       - gcr.io/$PROJECT_ID/aegis-platform:latest
       - --build-arg
-      - VITE_GRANT_SECRET=aegis-omega-v1
-      - --build-arg
       - VITE_HUB_URL=https://aegisomega.com
       - --build-arg
       - VITE_DASHSCOPE_API_KEY=$_DASHSCOPE_API_KEY
