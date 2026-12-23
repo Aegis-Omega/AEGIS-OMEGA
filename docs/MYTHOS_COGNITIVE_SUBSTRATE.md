@@ -99,4 +99,4 @@ pending hardware. Test pass ≠ correctness — the non-equivalence invariant ho
 
 `aegis-cl-psi/src/int4_lut_kan.rs` · `agents/cognitive_pipeline.py` ·
 `agents/agents.yaml` (cognitive substrate section) ·
-`.claude/skills/{int4-lut-kan,corpus-ingestion,chronology}/SKILL.md`
+`.claude/skills/{int4-lut-kan,corpus-ingestion}/SKILL.md` · `docs/archive/2026-12-23/skills/chronology.md`
