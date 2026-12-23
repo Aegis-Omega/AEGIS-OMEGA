@@ -1,0 +1,10 @@
+# File-scoped exceptions for findings that cannot be fixed in the file yet.
+paths:
+  .github/workflows/cognitive-manifest-refresh.yml:
+    # The writer blob is hash-approved and must not change for a style note.
+    ignore:
+      - 'SC2129:'
+  .github/workflows/pr-overlap-guard.yml:
+    # job.workflow_* exist on GitHub; actionlint 1.7.12 does not know them.
+    ignore:
+      - 'property "workflow_(repository|sha)" is not defined'

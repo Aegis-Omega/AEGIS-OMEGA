@@ -1,5 +1,6 @@
 {
   "framework": "vite",
+  "ignoreCommand": "sh scripts/vercel-ignore-build.sh",
   "buildCommand": "cd hub && npm install && npm run build",
   "outputDirectory": "hub/dist",
   "installCommand": "echo 'install handled per-product'",

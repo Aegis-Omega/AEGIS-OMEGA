@@ -118,7 +118,7 @@ module "backend-service-cloud-run" {
       env_vars = merge(
         {
           "REDIS_URL"          = "redis://:${module.memorystore.auth_string}@${module.memorystore.host}:${module.memorystore.env_vars.REDIS_PORT}"
-          "AEGIS_DEFAULT_MODEL" = "claude-opus-4-8"
+          "AEGIS_DEFAULT_MODEL" = "claude-opus-5-6"
         },
         { "database_postgresql_CLOUD_SQL_DATABASE_CONNECTION_NAME" = module.database-postgresql.instance_connection_name }
       )

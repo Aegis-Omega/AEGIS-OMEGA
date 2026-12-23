@@ -215,12 +215,9 @@ spawn_heartbeat_emitter(42, atomics, "127.0.0.1:9000", 1);
 - Color-coded harmony index
 - Exponential moving average decay
 
-**Usage:**
-```bash
-node scripts/resonance_dashboard.js
-# Or with custom port:
-TELEMETRY_PORT=9001 node scripts/resonance_dashboard.js
-```
+**Status:** removed on 2026-12-22 (#850). Nothing referenced it. The last version is in
+git history: `git show bfa53f7:scripts/resonance_dashboard.js > /tmp/resonance_dashboard.js`,
+then `TELEMETRY_PORT=9001 node /tmp/resonance_dashboard.js`.
 
 ---
 

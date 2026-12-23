@@ -95,8 +95,9 @@ async function runAgent(task: string, context?: string, mode: 'operator' | 'slac
         'content-type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'claude-haiku-4-5',
+        model: 'claude-haiku-5-5',
         max_tokens: mode === 'slack' ? 256 : 1024,
+        thinking: { type: 'disabled' },
         system: [{ type: 'text', text: mode === 'slack'
           ? 'Answer the Slack question briefly. No database, account data, tools, mutations or notifications.'
           : SYSTEM, cache_control: { type: 'ephemeral' } }],
