@@ -1,10 +1,12 @@
 // AEGIS-Ω autonomous agent endpoint — Claude API with tools
 // Deploy: supabase functions deploy agent --no-verify-jwt
 // Env vars: ANTHROPIC_API_KEY, NOTIFY_SECRET, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+// Auth: internal callers only (slack-events), X-Notify-Secret header must match NOTIFY_SECRET
 // Accepts: { task: string, context?: string, notify?: boolean }
 // Returns: { result: string, actions: string[] }
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { CORS } from '../_shared/cors.ts'
+import { isInternalCaller } from '../_shared/internal-auth.ts'
 
 const ANTHROPIC_API_KEY = Deno.env.get('ANTHROPIC_API_KEY') ?? ''
 const NOTIFY_SECRET     = Deno.env.get('NOTIFY_SECRET') ?? ''
@@ -134,6 +136,11 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: CORS })
+  }
+
+  // Before anything else: this handler spends money and reads purchases with the service role.
+  if (!isInternalCaller(req, NOTIFY_SECRET)) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: CORS })
   }
 
   if (!ANTHROPIC_API_KEY) {

@@ -4,6 +4,7 @@
 // Called internally by agent and any other function.
 // Auth: pass internal secret via X-Notify-Secret header (set NOTIFY_SECRET env var)
 import { CORS } from '../_shared/cors.ts'
+import { isInternalCaller } from '../_shared/internal-auth.ts'
 
 const RESEND_API_KEY    = Deno.env.get('RESEND_API_KEY') ?? ''
 const SLACK_WEBHOOK_URL = Deno.env.get('SLACK_WEBHOOK_URL') ?? ''
@@ -52,9 +53,8 @@ Deno.serve(async (req) => {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), { status: 405, headers: CORS })
   }
 
-  // Internal auth check
-  const secret = req.headers.get('x-notify-secret') ?? ''
-  if (NOTIFY_SECRET && secret !== NOTIFY_SECRET) {
+  // Internal auth check. Denies everyone when NOTIFY_SECRET is not configured.
+  if (!isInternalCaller(req, NOTIFY_SECRET)) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: CORS })
   }
 
