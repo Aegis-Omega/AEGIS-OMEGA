@@ -70,6 +70,15 @@ class AgentEndpointTests(unittest.TestCase):
         self.assertEqual(out["sent"][1]["container"], "c1")
         self.assertEqual(out["sent"][1]["messages"][-1]["role"], "assistant")
 
+    def test_fetched_page_is_listed_as_a_source(self):
+        page = {"type": "web_fetch_tool_result", "content": {
+            "type": "web_fetch_result", "url": "https://example.test/p",
+            "content": {"type": "document", "title": "Page"}}}
+        failed = {"type": "web_fetch_tool_result", "content": {
+            "type": "web_fetch_tool_result_error", "error_code": "url_not_accessible"}}
+        data = call([turn("end_turn", failed, page, text("summary"))])["body"]["data"]
+        self.assertEqual(data["sources"], [{"url": "https://example.test/p", "title": "Page"}])
+
     def test_resumes_are_capped(self):
         out = call([turn("pause_turn", text("."))])
         self.assertEqual(len(out["sent"]), 5)
