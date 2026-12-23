@@ -23,6 +23,11 @@ from validator import (
 SIGNING_ALGORITHM = "hmac-sha256"
 WITNESS_SCHEMA_VERSION = "1.0"
 COMPROMISED_KEY_IDS = frozenset({"kernel-hmac-v0-compromised"})
+# SHA-256 of key values that were published in git history. Matched by value, so a
+# leaked key cannot come back under a new key ID.
+COMPROMISED_KEY_SHA256 = frozenset(
+    {"dcece442635a777ee1a6a436c6c672cc8f59351359821f13a16472573a225ff0"}
+)
 GENESIS_PARENT_RECEIPT = "0" * 64
 
 
@@ -103,6 +108,9 @@ class KernelOneEngine:
         key_id = key_id.strip()
         if key_id in COMPROMISED_KEY_IDS:
             raise KernelConfigurationError(f"COMPROMISED_SIGNING_KEY_ID:{key_id}")
+
+        if hashlib.sha256(signing_key.strip()).hexdigest() in COMPROMISED_KEY_SHA256:
+            raise KernelConfigurationError("COMPROMISED_SIGNING_KEY_VALUE")
 
         configured_algorithm = os.environ.get(
             "AEGIS_KERNEL_SIGNING_ALGORITHM", SIGNING_ALGORITHM

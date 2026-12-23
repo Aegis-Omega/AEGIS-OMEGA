@@ -6,6 +6,7 @@ import sqlite3
 import tempfile
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 from init_db import initialize_database
 from kernel_one import COMPROMISED_KEY_IDS, KernelConfigurationError, KernelOneEngine
@@ -134,6 +135,34 @@ def run_security_regressions(workdir: Path) -> None:
     passed += 1
     print("[OK] compromised_key_id_rejected")
 
+    # The value leaked in public history. Relabelling it with a fresh key ID,
+    # from either source, must not make it usable again.
+    leaked = "aegis_sovereign_secure_key_vector_2026"
+    assert_raises(
+        KernelConfigurationError,
+        lambda: KernelOneEngine(
+            manifest_path=str(MANIFEST),
+            db_path=str(workdir / "leaked.sqlite"),
+            signing_key=leaked.encode("utf-8"),
+            signing_key_id=FIXTURE_KEY_ID,
+        ),
+        "COMPROMISED_SIGNING_KEY",
+    )
+    with patch.dict(os.environ, {
+        "AEGIS_KERNEL_SIGNING_KEY": leaked + "\n",
+        "AEGIS_KERNEL_SIGNING_KEY_ID": "kernel-hmac-v2",
+    }):
+        assert_raises(
+            KernelConfigurationError,
+            lambda: KernelOneEngine(
+                manifest_path=str(MANIFEST),
+                db_path=str(workdir / "leaked-env.sqlite"),
+            ),
+            "COMPROMISED_SIGNING_KEY",
+        )
+    passed += 1
+    print("[OK] leaked_key_value_rejected_under_any_key_id")
+
     db_path = workdir / "security.sqlite"
     initialize_database(db_path)
     kernel = KernelOneEngine(
@@ -240,9 +269,9 @@ def run_security_regressions(workdir: Path) -> None:
     passed += 1
     print("[OK] no_builtin_or_development_signing_fallback")
 
-    if passed != 10:
-        raise AssertionError(f"Security regression mismatch: {passed}/10")
-    print(f"[METRICS] Security regressions: {passed}/10 assertions passed.")
+    if passed != 11:
+        raise AssertionError(f"Security regression mismatch: {passed}/11")
+    print(f"[METRICS] Security regressions: {passed}/11 assertions passed.")
 
 
 def main():
@@ -250,7 +279,7 @@ def main():
         workdir = Path(temp_dir)
         run_original_adversarial_suite(workdir)
         run_security_regressions(workdir)
-    print("[METRICS] Combined verification: 9/9 original + 10/10 security assertions.")
+    print("[METRICS] Combined verification: 9/9 original + 11/11 security assertions.")
 
 
 if __name__ == "__main__":
