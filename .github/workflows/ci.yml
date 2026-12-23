@@ -184,6 +184,12 @@ jobs:
       - name: Run canonical envelope + cross-language digest tests
         run: python python/tests/test_canon_equivalence.py
 
+      - name: Run SystemSpec validator tests
+        run: python python/tests/test_system_spec.py
+
+      - name: Run SystemSpec runtime tests
+        run: python python/tests/test_system_runtime.py
+
       - name: Run hardware_config fixed-point tests
         run: python python/tests/test_hardware_config.py
 
