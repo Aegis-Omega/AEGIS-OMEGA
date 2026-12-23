@@ -1,12 +1,5 @@
 # File-scoped exceptions for findings that cannot be fixed in the file yet.
 paths:
-  .github/workflows/agent-dispatch.yml:
-    # Real defect (github.actor_association is always empty, so the check fails
-    # closed). The path is shared with open PRs #569, #732, #778 and #795; fix
-    # it once that path is reconciled, then delete this entry.
-    ignore:
-      - 'property "actor_association" is not defined'
-      - 'SC2086:'
   .github/workflows/cognitive-manifest-refresh.yml:
     # The writer blob is hash-approved and must not change for a style note.
     ignore:
