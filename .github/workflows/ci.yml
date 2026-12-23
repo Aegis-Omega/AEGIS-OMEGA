@@ -50,6 +50,12 @@ jobs:
           cache: npm
           cache-dependency-path: sovereign-omega-v2/package-lock.json
 
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
       - name: Install (scripts only — no build)
         run: cd sovereign-omega-v2 && npm ci --ignore-scripts
 
@@ -136,6 +142,12 @@ jobs:
           cache: npm
           cache-dependency-path: sovereign-omega-v2/package-lock.json
 
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
       - run: npm ci
 
       - name: Gate 1 — JCS canonicalization (T0 anchor)
@@ -221,6 +233,12 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: sovereign-omega-v2/package-lock.json
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
       - run: npm ci
       - name: Coverage with regression-floor thresholds
         run: npm run test:coverage
@@ -264,6 +282,12 @@ jobs:
           cache: npm
           cache-dependency-path: studio/package-lock.json
 
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
       - name: Build studio
         run: cd studio && npm ci && npm run build
 
@@ -283,6 +307,12 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: ${{ matrix.product }}/package-lock.json
+
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
 
       - name: Build ${{ matrix.product }}
         run: |
