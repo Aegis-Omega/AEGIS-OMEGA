@@ -4,7 +4,7 @@
 # Stage 1: Build the Vite frontend
 # VITE_BRIDGE_URL is intentionally empty so the frontend calls /claude/stream
 # on the same origin as the server (same-origin relative fetch).
-FROM node:22-alpine AS build-frontend
+FROM node:26-alpine AS build-frontend
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
@@ -12,7 +12,7 @@ COPY . .
 RUN VITE_BRIDGE_URL="" npm run build
 
 # Stage 2: Build the Node.js backend
-FROM node:22-alpine AS build-server
+FROM node:26-alpine AS build-server
 WORKDIR /app/server
 COPY server/package*.json ./
 RUN npm ci
@@ -20,7 +20,7 @@ COPY server/ ./
 RUN npm run build
 
 # Stage 3: Runtime image
-FROM node:22-alpine AS runtime
+FROM node:26-alpine AS runtime
 WORKDIR /app
 
 # Copy production server deps only
