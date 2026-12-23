@@ -47,7 +47,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async (input: string | URL) => {
     const url = String(input)
     outbound.push(url)
-    if (url.includes('api.anthropic.com')) {
+    if (url === 'https://api.anthropic.com/v1/messages') {
       return Response.json({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'done' }] })
     }
     return Response.json({ ok: true, result: 'done' })
