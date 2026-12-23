@@ -11,4 +11,4 @@ npm run lint
 
 `src/App.tsx` picks the page from the address. `src/components/Site.tsx` holds the shared navigation, footer and the live API status, which it reads from `/platform/status`.
 
-`src/components/console/ConsolePage.tsx` is not linked from any page; it shows simulated data when the API is off.
+The look comes from the AEGIS Ω design system in `src/design-system/`; read its README before changing any interface.
