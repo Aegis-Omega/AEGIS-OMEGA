@@ -11,7 +11,6 @@ with zero external dependencies:
 from __future__ import annotations
 
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -40,13 +39,7 @@ ALLOWED_ENV_NAMES = {
     ".env.dist",
 }
 
-GIT_PUSH_RE = re.compile(
-    r"(?:^|[;&|]\s*|\n\s*)git"
-    r"(?:\s+(?:-[Cc]|--git-dir|--work-tree|--namespace)\s+\S+"
-    r"|\s+-(?!(?:[Cc]|-git-dir|-work-tree|-namespace)(?:\s|$))\S+)*"
-    r"\s+push(?:\s+(?P<tail>[^;&|\n]*))?",
-    re.IGNORECASE,
-)
+GIT_VALUE_OPTS = {"-c", "-C", "--git-dir", "--work-tree", "--namespace"}
 
 FORCE_FLAGS = {"-f", "--force", "--force-with-lease", "--force-if-includes", "--mirror"}
 PROTECTED_BRANCHES = {
@@ -95,15 +88,54 @@ def check_target_file(target: str) -> dict[str, Any]:
     return allow()
 
 
+def _split_shell_segments(cmd: str) -> list[str]:
+    """Split a shell command on unquoted separators (;, &, |, newline) in O(n)."""
+    segments: list[str] = []
+    buf: list[str] = []
+    for ch in cmd:
+        if ch in ";\n&|":
+            if buf:
+                segments.append("".join(buf))
+                buf.clear()
+        else:
+            buf.append(ch)
+    if buf:
+        segments.append("".join(buf))
+    return segments
+
+
+def _push_args_from_segment(segment: str) -> list[str] | None:
+    """Return arguments after `git [opts] push`, or None if segment is not a git push."""
+    tokens = segment.split()
+    if not tokens or Path(tokens[0]).name.casefold() != "git":
+        return None
+    i = 1
+    while i < len(tokens):
+        tok = tokens[i]
+        if tok == "--":
+            i += 1
+            break
+        if tok in GIT_VALUE_OPTS:
+            i += 2
+            continue
+        if tok.startswith("-"):
+            i += 1
+            continue
+        break
+    if i < len(tokens) and tokens[i].casefold() == "push":
+        return tokens[i + 1 :]
+    return None
+
+
 def check_command(cmd: str) -> dict[str, Any]:
     if not cmd:
         return allow()
 
-    for match in GIT_PUSH_RE.finditer(cmd):
-        tail = (match.group("tail") or "").strip()
-        if not tail:
+    for segment in _split_shell_segments(cmd):
+        args = _push_args_from_segment(segment)
+        if not args:
             continue
-        for tok in tail.split():
+        for tok in args:
             if tok in FORCE_FLAGS or tok.startswith("--force="):
                 return deny(f"Blocked force/mirror git push flag: {tok}")
             if tok.startswith("-"):
