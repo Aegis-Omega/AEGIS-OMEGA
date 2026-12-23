@@ -7,7 +7,7 @@ allocating the 4 GB CoreMatrix bytearray. Covers:
   - Contract version constant
   - Department roster (39 depts, all required fields)
   - platform_envelope() shape
-  - verify_api_key() dev bypass + rejection logic
+  - verify_api_key() fail-closed + rejection logic
   - dept_output() per-mode and per-category generation
   - make_sse_event() shape
   - validate_collaboration_request() — valid and invalid inputs
@@ -180,19 +180,18 @@ def test_platform_envelope():
 # ── verify_api_key() ──────────────────────────────────────────────────────────
 
 def test_verify_api_key():
-    print('\nverify_api_key() (dev bypass — no SUPABASE_URL):')
+    print('\nverify_api_key() (no SUPABASE_URL — must fail closed):')
 
-    # Ensure Supabase env vars are unset for dev-bypass path
     old_url = os.environ.pop('SUPABASE_URL', None)
     old_key = os.environ.pop('SUPABASE_SERVICE_ROLE_KEY', None)
     try:
-        # Valid dev key
-        email, tier = verify_api_key('aegis_explorer_test')
-        _chk('dev key returns dev@local', email == 'dev@local')
-        _chk('dev key returns explorer tier', tier == 'explorer')
-
-        email2, tier2 = verify_api_key('aegis_anything_goes')
-        _chk('any aegis_* key passes dev bypass', email2 == 'dev@local')
+        # Nothing can be verified without the key store, so nothing is admitted
+        expect_raises('aegis_* key raises ValueError (no Supabase)', ValueError,
+                      lambda: verify_api_key('aegis_explorer_test'))
+        os.environ['SUPABASE_URL'] = 'https://project.example'
+        expect_raises('aegis_* key raises ValueError (service key missing)', ValueError,
+                      lambda: verify_api_key('aegis_explorer_test'))
+        os.environ.pop('SUPABASE_URL', None)
 
         # Empty key
         expect_raises('empty key raises ValueError', ValueError,
@@ -338,20 +337,14 @@ def test_validate_collaboration_request():
 def test_query_api_key_info() -> None:
     print('\n--- query_api_key_info ---')
 
-    # Dev bypass: aegis_* key returns explorer defaults when Supabase absent
+    # Without the key store there is no usage record to report
     orig_url = os.environ.pop('SUPABASE_URL', None)
     orig_key = os.environ.pop('SUPABASE_SERVICE_ROLE_KEY', None)
     try:
-        info = query_api_key_info('aegis_testkey')
-        _chk('dev bypass returns dict', isinstance(info, dict))
-        _chk('dev bypass email', info is not None and info.get('customer_email') == 'dev@local')
-        _chk('dev bypass tier', info is not None and info.get('tier') == 'explorer')
-        _chk('dev bypass usage_count', info is not None and info.get('usage_count') == 0)
-        _chk('dev bypass usage_limit', info is not None and info.get('usage_limit') == 10)
+        _chk('aegis_* key returns None (no Supabase)', query_api_key_info('aegis_testkey') is None)
 
-        # Non-aegis_ key returns None in dev mode
         info2 = query_api_key_info('sk-bad-key')
-        _chk('non-aegis key returns None in dev mode', info2 is None)
+        _chk('non-aegis key returns None (no Supabase)', info2 is None)
 
         # Empty key returns None
         info3 = query_api_key_info('')

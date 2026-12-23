@@ -206,7 +206,19 @@ class Automaton3Tests(TestCase):
 
     def test_valid_decision_and_determinism(self):
         first=self.evaluator.evaluate(self.request(),approval=self.approval()); second=self.evaluator.evaluate(self.request(),approval=self.approval())
-        self.assertEqual(first.outcome,ADMITTED); self.assertEqual(first,second); self.assertEqual(first.decision_root,second.decision_root)
+        self.assertEqual(first,second); self.assertEqual(first.decision_root,second.decision_root)
+        # Everything matches, but nobody has verified the signature: that is the only reason left.
+        self.assertDenied(first,"TRUSTED_APPROVAL_VERIFIER_UNAVAILABLE")
+        self.assertEqual(list(first.denial_codes),["TRUSTED_APPROVAL_VERIFIER_UNAVAILABLE"])
+
+    def test_invented_signature_root_never_authorizes(self):
+        for invented in ("0"*64,"4"*64,"f"*64,HASH):
+            with self.subTest(signature_root=invented):
+                self.assertDenied(self.evaluator.evaluate(self.request(),approval=self.approval(signature_root=invented)),"TRUSTED_APPROVAL_VERIFIER_UNAVAILABLE")
+
+    def test_action_without_approval_requirement_is_still_admitted(self):
+        decision=self.evaluator.evaluate(self.request(action_class=D1))
+        self.assertEqual(list(decision.denial_codes),[]); self.assertEqual(decision.outcome,ADMITTED)
 
     def test_event_law_and_operator_visibility_fields(self):
         payload={"content_type":"application/json","data":{"x":1},"text":"bounded message"}; digest=canonical_hash("RAW",payload)

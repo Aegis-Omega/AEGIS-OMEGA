@@ -7,7 +7,6 @@ RUN cd platform-picker && npm ci
 COPY platform-picker/ ./platform-picker/
 ARG VITE_DASHSCOPE_API_KEY
 ARG VITE_DASHSCOPE_MODEL=qwen-plus
-ARG VITE_GRANT_SECRET=aegis-omega-v1
 ARG VITE_HUB_URL=https://aegisomega.com
 RUN cd platform-picker && npm run build
 

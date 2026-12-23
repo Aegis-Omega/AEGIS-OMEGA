@@ -250,7 +250,7 @@ def verify_api_key(api_key: str):
     """
     Verify against Supabase api_key_store. Returns (email, tier).
     Raises ValueError on failure.
-    Falls back to dev bypass when SUPABASE_URL is unset (local dev / CI).
+    Fails closed: without a configured key store no key is accepted.
     """
     import hashlib as _hl
     import urllib.request as _ur
@@ -265,9 +265,6 @@ def verify_api_key(api_key: str):
     service_key  = os.environ.get('SUPABASE_SERVICE_ROLE_KEY', '')
 
     if not supabase_url or not service_key:
-        # dev bypass — any aegis_* prefix key works when Supabase is not configured
-        if api_key.startswith('aegis_'):
-            return 'dev@local', 'explorer'
         raise ValueError('API key verification unavailable (Supabase not configured)')
 
     auth_headers = {
@@ -533,7 +530,7 @@ _MODE_OUTPUTS = {
     'retention': '{role}: Retention "{obj}" — 3 churn vectors. Fix: dashboard stickiness + API key continuity. Expected lift: +15% NRR.',
     'competitive': '{role}: Competitive "{obj}" — 3 rivals mapped. Moat: T0 audit chain. Vulnerability: price. Opportunity: EU compliance urgency.',
     'technical': '{role}: Technical "{obj}" — scalability ceiling: 10k req/s. Critical path: Supabase latency. Fix: read replica + caching.',
-    'regulatory': '{role}: Regulatory "{obj}" — EU AI Act Article 12: MAPPED. GDPR Article 22: MITIGATED. Action: Article 57 sandbox application.',
+    'regulatory': '{role}: Regulatory "{obj}" — classify the use case under the EU AI Act, then collect evidence per obligation. Action: Article 57 sandbox application.',
     'fundraising': '{role}: Fundraising "{obj}" — Series A: EARLY. Required: $180k ARR + 3 enterprise LOIs. Targets: Northzone, Speedinvest.',
 }
 
@@ -587,7 +584,6 @@ def query_api_key_info(api_key: str):
     """
     Fetch usage record for api_key from api_key_store. Does NOT increment usage_count.
     Returns dict with customer_email, tier, usage_count, usage_limit, or None on failure.
-    Dev bypass: any aegis_* key returns explorer defaults when SUPABASE_URL is unset.
     """
     import hashlib as _hl2
     import urllib.request as _ur2
@@ -605,9 +601,6 @@ def query_api_key_info(api_key: str):
     service_key  = os.environ.get('SUPABASE_SERVICE_ROLE_KEY', '')
 
     if not supabase_url or not service_key:
-        if api_key.startswith('aegis_'):
-            return {'customer_email': 'dev@local', 'tier': 'explorer',
-                    'usage_count': 0, 'usage_limit': 10}
         return None
 
     auth_headers = {

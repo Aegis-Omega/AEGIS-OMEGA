@@ -7,8 +7,6 @@ steps:
       - -t
       - gcr.io/$PROJECT_ID/aegis-hub:latest
       - --build-arg
-      - VITE_GRANT_SECRET=aegis-omega-v1
-      - --build-arg
       - VITE_SUPABASE_URL=https://rwehltdwpsncnwxzkwik.supabase.co
       - --build-arg
       - VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJ3ZWhsdGR3cHNuY253eHprd2lrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk4ODAxMzIsImV4cCI6MjA5NTQ1NjEzMn0.TRPorur3ZbaVn_H9yLJJp2Hoi3BXlxeP1qOQRu7pJJg

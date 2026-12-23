@@ -23,7 +23,7 @@ const CORS = {
 
 // Verify Slack request signature (HMAC-SHA256)
 async function verifySlackSignature(body: string, timestamp: string, sig: string): Promise<boolean> {
-  if (!SLACK_SIGNING_SECRET) return true // skip in dev
+  if (!SLACK_SIGNING_SECRET.trim()) return false // not configured: nobody is Slack
   const age = Math.abs(Date.now() / 1000 - Number(timestamp))
   if (age > 300) return false // replay attack
 
