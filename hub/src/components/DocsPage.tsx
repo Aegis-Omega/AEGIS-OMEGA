@@ -386,7 +386,7 @@ aegis collaborate "Enter EU fintech market Q4 2026" --mode gtm`} />
             <div className="bg-gray-900 rounded-lg p-4 border border-gray-800 text-xs font-mono" style={{ color: '#94A3B8' }}>
               <div style={{ color: '#C8A96E' }}>X-Contract-Version: 1.0.0</div>
               <div style={{ color: '#818CF8' }}>X-Git-SHA: {'<build sha>'}</div>
-              <div className="mt-2" style={{ color: '#34D399' }}>is_replay_reconstructable: true  // always</div>
+              <div className="mt-2" style={{ color: '#34D399' }}>is_replay_reconstructable: true  // constant in contract 1.0.0, not a replay result</div>
             </div>
             <p className="text-xs text-gray-600 mt-4">
               Questions or integration help:{' '}
