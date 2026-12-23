@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import argparse
 from datetime import date, datetime, timezone
-import hashlib
 import ipaddress
 import json
 from pathlib import Path

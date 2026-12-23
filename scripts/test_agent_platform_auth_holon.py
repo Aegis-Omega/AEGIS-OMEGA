@@ -19,7 +19,7 @@ import unittest
 from collections import defaultdict
 from pathlib import Path
 from types import SimpleNamespace
-from unittest import mock
+import unittest.mock as mock
 
 REPO = Path(__file__).resolve().parents[1]
 SOURCE = REPO / "vertex" / "serve.py"

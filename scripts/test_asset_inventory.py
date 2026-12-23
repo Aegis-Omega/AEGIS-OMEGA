@@ -149,7 +149,7 @@ class AssetInventoryTests(unittest.TestCase):
 class ResearchContextTests(unittest.TestCase):
     def setUp(self):
         import hashlib
-        import asset_inventory as module
+        module = sys.modules[inventory.__module__]
         self.module = module
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)

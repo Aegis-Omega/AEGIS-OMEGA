@@ -499,7 +499,7 @@ class HolonContextTests(unittest.TestCase):
             ctx.main()
         requests = [call for call in git.call_args_list
                     if call.args and call.args[0] == "git"]
-        self.assertEqual(len(requests), 4)
+        self.assertEqual(len(requests), 3)
         self.assertTrue(all(call.kwargs.get("timeout") == 2 for call in requests))
         self.assertEqual(json.loads(output.getvalue())["holon_disposition"],
                          "HOLD_UNVERIFIED_MAIN")

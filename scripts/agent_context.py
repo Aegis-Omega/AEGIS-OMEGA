@@ -203,7 +203,7 @@ def open_prs(quick=False):
                 json.dump({"format": "AEGIS_PR_SNAPSHOT_V3",
                            "complete": True, "prs": cached_prs}, f)
         except OSError:
-            pass
+            pass  # the snapshot cache is optional; a failed write only costs a refetch
         return prs, "github"
     if prs:
         return prs, "partial"
@@ -842,8 +842,6 @@ def main():
         age_days = int((time.time() - int(age)) / 86400) if age else None
     except ValueError:
         age_days = None  # Corrupt local git metadata is unknown, not a crash.
-    branch = sh("git", "branch", "--show-current",
-                timeout=local_timeout).strip() or "(detached)"
     behind = sh("git", "rev-list", "--count", "HEAD..origin/main",
                 timeout=local_timeout).strip() or "?"
     prs, source = open_prs(quick=quick)
