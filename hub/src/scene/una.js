@@ -213,7 +213,6 @@ const g=tc.getContext('2d',{willReadFrequently:true});
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const P=d=>{g.fill(new Path2D(d))};
 const S=(d,w)=>{g.lineWidth=w;g.lineCap=g.lineJoin='round';g.stroke(new Path2D(d))};
-const E=(x,y,rx,ry,r=0)=>{g.beginPath();g.ellipse(x,y,rx,ry,r,0,7);g.fill()};
 const C=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*Math.min(1,Math.max(0,t)));
 const fishBody='M448 188C420 148 340 132 270 140C200 148 140 170 96 188C140 208 195 240 270 246C350 250 425 224 448 188Z';
 const parts=[ // mladica
@@ -239,7 +238,7 @@ items.forEach((it,k)=>{let n=k===items.length-1?N-out.length:Math.round(N*it.sco
     if(e)col=col.map(c=>c*1.55+.08);
     out.push([(px-256)/62,(192-py)/62+3.15,z,0,...col])}});
 /* pieces of about equal size, numbered from tail to head */
-const heads=[];for(let gap=.8;heads.length<pieces;gap*=.96)for(let i=0;i<900&&heads.length<pieces;i++){const o=out[(rnd()*N)|0];if(heads.every(h=>Math.hypot(h[0]-o[0],h[1]-o[1])>gap))heads.push([o[0],o[1]])}
+const heads=[];for(let gap=.8;heads.length<pieces;gap*=.96)for(let i=0;i<900&&heads.length<pieces;i++){const o=out[(rnd()*N)|0];if(heads.every(h=>Math.hypot(h[0]-o[0],h[1]-o[1])>gap))heads.push([o[0],o[1]]);}
 heads.sort((p,q)=>p[0]-q[0]);
 const pd=new Float32Array(N*7),idd=new Float32Array(N);
 out.forEach((o,i)=>{pd.set(o,i*7);let best=9;heads.forEach((h,j)=>{const d=Math.hypot(h[0]-o[0],h[1]-o[1]);if(d<best){best=d;idd[i]=j}})});
@@ -302,7 +301,7 @@ function draw(){
   const glow=[.5,.8,.6].map(c=>c*(1+flash*2));
   const drawPts=(mirror,h,gain)=>{pts.use();gl.uniformMatrix4fv(pts.u('VP'),false,VP);gl.uniform1f(pts.u('T'),now);gl.uniform1f(pts.u('px'),h/(2*tanF[1]));
     gl.uniform1f(pts.u('life'),life);gl.uniform1f(pts.u('leap'),leap);gl.uniform1f(pts.u('flash'),flash);gl.uniform2fv(pts.u('pc[0]'),state);
-    gl.uniform1f(pts.u('mirror'),mirror);gl.uniform1f(pts.u('gain'),gain);gl.bindVertexArray(pvao);gl.drawArrays(gl.POINTS,0,N)};
+    gl.uniform1f(pts.u('mirror'),mirror);gl.uniform1f(pts.u('gain'),gain);gl.bindVertexArray(pvao);gl.drawArrays(gl.POINTS,0,N);};
   const drawMesh=(mirror,gain)=>{mesh.use();gl.uniformMatrix4fv(mesh.u('VP'),false,VP);gl.uniform1f(mesh.u('mirror'),mirror);gl.uniform1f(mesh.u('gain'),gain);
     gl.uniform3fv(mesh.u('eye'),eye);gl.uniform3fv(mesh.u('glow'),glow.map(c=>c*.12));gl.bindVertexArray(mvao);gl.drawArrays(gl.TRIANGLES,0,meshN)};
   /* reflection */
@@ -325,7 +324,7 @@ function draw(){
   down.use();gl.uniform1i(down.u('s'),0);let src=main;
   mips.forEach((m,i)=>{gl.bindFramebuffer(gl.FRAMEBUFFER,m.f);gl.viewport(0,0,m.w,m.h);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform2f(down.u('px'),1/src.w,1/src.h);gl.uniform1f(down.u('th'),i?0:.62);gl.drawArrays(gl.TRIANGLES,0,3);src=m});
   up.use();gl.uniform1i(up.u('s'),0);gl.enable(gl.BLEND);
-  for(let i=mips.length-1;i>0;i--){const m=mips[i],d=mips[i-1];gl.bindFramebuffer(gl.FRAMEBUFFER,d.f);gl.viewport(0,0,d.w,d.h);gl.bindTexture(gl.TEXTURE_2D,m.t);gl.uniform2f(up.u('px'),1/m.w,1/m.h);gl.drawArrays(gl.TRIANGLES,0,3)}
+  for(let i=mips.length-1;i>0;i--){const m=mips[i],d=mips[i-1];gl.bindFramebuffer(gl.FRAMEBUFFER,d.f);gl.viewport(0,0,d.w,d.h);gl.bindTexture(gl.TEXTURE_2D,m.t);gl.uniform2f(up.u('px'),1/m.w,1/m.h);gl.drawArrays(gl.TRIANGLES,0,3);}
   gl.disable(gl.BLEND);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);comp.use();gl.bindTexture(gl.TEXTURE_2D,main.t);gl.uniform1i(comp.u('s'),0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,mips[0].t);gl.uniform1i(comp.u('bl'),1);gl.uniform1f(comp.u('T'),now);
@@ -341,7 +340,7 @@ function advance(dt){
 function frame(ms){
   raf=0;const real=Math.min((ms-last)/1000,.1),dt=Math.min(real,.05);last=ms;advance(dt);draw();
   /* a slow graphics card gets fewer pixels instead of fewer frames */
-  ema+=(real-ema)*.05;if(ema>.03&&++slow>40&&quality>.62){quality*=.8;slow=0;ema=.02}
+  ema+=(real-ema)*.05;if(ema>.03&&++slow>40&&quality>.62){quality*=.8;slow=0;ema=.02;}
   if(moving)raf=requestAnimationFrame(frame);
 }
 const wake=()=>{if(moving&&!raf&&!document.hidden){last=performance.now();raf=requestAnimationFrame(frame)}};
