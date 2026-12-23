@@ -11,4 +11,4 @@ npm run lint
 
 `src/App.tsx` picks the page from the address. `src/components/Site.tsx` holds the shared navigation, footer and the live API status, which it reads from `/platform/status`.
 
-`src/components/console/ConsolePage.tsx` is not linked from any page; it shows simulated data when the API is off.
+`src/components/RecordDemo.tsx` is the editable example on the home page. The typeface, Geist, is under the Open Font License in `public/fonts/`.
