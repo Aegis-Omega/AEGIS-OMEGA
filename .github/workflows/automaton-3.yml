@@ -24,7 +24,7 @@ jobs:
       EXPECTED_PARENT_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
     steps:
       - name: Checkout exact candidate
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.CANDIDATE_SHA }}
           fetch-depth: 0
@@ -38,12 +38,12 @@ jobs:
           fi
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '20'
           cache: npm
@@ -139,7 +139,7 @@ jobs:
           )
 
       - name: Upload Automaton-3 replay evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: aegis-automaton-3-${{ env.CANDIDATE_SHA }}
           path: ${{ runner.temp }}/automaton3-replay

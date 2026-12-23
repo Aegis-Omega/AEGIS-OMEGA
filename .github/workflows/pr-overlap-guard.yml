@@ -35,7 +35,7 @@ jobs:
       # because those branches simply do not contain the file. Same split the
       # trusted-cognitive-admission lane already uses.
       - name: Checkout the guard from the workflow commit
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: ${{ job.workflow_repository || github.repository }}
           ref: ${{ job.workflow_sha || github.workflow_sha }}
@@ -46,7 +46,7 @@ jobs:
           lfs: false
 
       - name: Checkout exact candidate as data
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -57,7 +57,7 @@ jobs:
           lfs: false
 
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
 

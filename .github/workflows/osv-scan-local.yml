@@ -27,14 +27,14 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout head
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: head
           persist-credentials: false
 
       - name: Checkout base
         if: ${{ inputs.mode == 'pr' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           path: base

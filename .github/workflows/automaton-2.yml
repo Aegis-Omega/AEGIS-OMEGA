@@ -23,13 +23,13 @@ jobs:
       CANDIDATE_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha || github.sha }}
     steps:
       - name: Checkout exact candidate
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.CANDIDATE_SHA }}
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -68,7 +68,7 @@ jobs:
             --output-dir "$RUNNER_TEMP/cognitive-anchors"
 
       - name: Upload expected anchors
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: aegis-cognitive-anchors-${{ env.CANDIDATE_SHA }}
           path: ${{ runner.temp }}/cognitive-anchors
@@ -101,7 +101,7 @@ jobs:
             "${parent_args[@]}"
 
       - name: Upload Automaton-2 receipt
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: aegis-automaton-2-${{ env.CANDIDATE_SHA }}
           path: ${{ runner.temp }}/AUTOMATON2_RECEIPT.json
