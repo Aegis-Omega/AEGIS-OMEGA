@@ -1,7 +1,7 @@
 # AEGIS-Ω — aegis-vertex Cloud Run service (Python bridge)
 # The TypeScript governance frontend is built and served separately (hub/).
 # This image contains only the Python layer — no npm build needed.
-FROM python:3.11-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 
