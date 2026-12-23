@@ -10,7 +10,7 @@ export function HomePage() {
         </h1>
         <Text>
           AEGIS is an assistant you reach through a web page or an API. It searches the web, reads
-          pages, runs code when it needs to calculate something, and lists the sources it cites.
+          pages, runs code when it needs to calculate something, and lists the pages it used.
         </Text>
         <div className="flex flex-wrap items-center gap-5" style={{ marginTop: 26 }}>
           <NousButton href="/docs" size="lg">Read the API docs</NousButton>

@@ -210,6 +210,8 @@ interface Block {
   type: string
   text?: string
   citations?: Array<{ url?: string; title?: string }>
+  /** Set on web_fetch_tool_result; other result blocks carry other shapes. */
+  content?: { url?: string; content?: { title?: string | null } }
 }
 interface Message {
   content: Block[]
@@ -262,6 +264,8 @@ async function runAgent(task: string, apiKey: string) {
 
   const sources = new Map<string, string>()
   for (const b of blocks) {
+    const page = b.type === 'web_fetch_tool_result' ? b.content : undefined
+    if (page?.url) sources.set(page.url, page.content?.title ?? page.url)
     for (const c of b.citations ?? []) if (c.url) sources.set(c.url, c.title ?? c.url)
   }
   return {
