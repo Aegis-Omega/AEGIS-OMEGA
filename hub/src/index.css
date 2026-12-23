@@ -130,6 +130,7 @@ html, body {
 
 body { overflow-x: hidden; }
 a { color: inherit; text-decoration: none; }
+main a:not([style]) { color: var(--aegis-phi-glow); text-decoration: underline; text-underline-offset: 3px; }
 ::selection { background: rgba(200,169,110,0.22); color: var(--aegis-text); }
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }

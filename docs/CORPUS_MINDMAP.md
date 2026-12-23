@@ -194,8 +194,8 @@ Each file classified by its physical-field analog:
 
 | Drive ID | Title | Notes |
 |----------|-------|-------|
-| `1_gebxxUSk_OO0B575K7j03AX4YRkpvDq` | SOVEREIGN_OMEGA_AGI_FRAMEWORK_CONCLUDED.md | AGI framework vision — cannot ground T0–T2 without evidence review |
-| `1umR8RoWZwJQAQuG4uzU-N16HMOmCUK09` | SOVEREIGN_OMEGA_VISION_ASSEMBLED.md | Assembled vision — holonic drift, cycle series |
+| `1_gebxxUSk_OO0B575K7j03AX4YRkpvDq` | docs/archive/2026-12-23/SOVEREIGN_OMEGA_AGI_FRAMEWORK_CONCLUDED.md | AGI framework vision — cannot ground T0–T2 without evidence review |
+| `1umR8RoWZwJQAQuG4uzU-N16HMOmCUK09` | docs/archive/2026-12-23/SOVEREIGN_OMEGA_VISION_ASSEMBLED.md | Assembled vision — holonic drift, cycle series |
 
 ---
 
@@ -396,8 +396,8 @@ Concepts with no current T0–T2 implementation — latent potential:
 |----------|-------|------|------|
 | `1cfFY59zAczNPCL7mvr_TxFo1yR7xfDNh` | SOVEREIGN_OMEGA_INTEGRATED_SPEC_v2.md | T1 | 44 KB |
 | `1NScZu_7bc9nLXzSWG8Ul_O98KuHL5360` | SOVEREIGN_OMEGA_IMPL_BRIEF_Qwen.md | T1 | 17 KB |
-| `1_gebxxUSk_OO0B575K7j03AX4YRkpvDq` | SOVEREIGN_OMEGA_AGI_FRAMEWORK_CONCLUDED.md | T4 | 13 KB |
-| `1umR8RoWZwJQAQuG4uzU-N16HMOmCUK09` | SOVEREIGN_OMEGA_VISION_ASSEMBLED.md | T4 | 12 KB |
+| `1_gebxxUSk_OO0B575K7j03AX4YRkpvDq` | docs/archive/2026-12-23/SOVEREIGN_OMEGA_AGI_FRAMEWORK_CONCLUDED.md | T4 | 13 KB |
+| `1umR8RoWZwJQAQuG4uzU-N16HMOmCUK09` | docs/archive/2026-12-23/SOVEREIGN_OMEGA_VISION_ASSEMBLED.md | T4 | 12 KB |
 | `11MWyKyAfBKHY9TXUZ_iDqilybuAZf_3M` | RALPH_LOOP_OMEGA2_INTEGRATION_AUDIT.md | T2 | 12 KB |
 | `1TTzre0Oy1BEZ_g5lm926XJ2UiFtjfJsr` | RALPH_LOOP_OMEGA_EXECUTION_SYNTHESIS.md | T2 | 11 KB |
 | `1oWL66eB30_yuaINeNY16P6Fnf1kMDNdd` | QWEN 04 EXECUTION DIRECTIVE.md | T2 | 10 KB |
@@ -559,10 +559,10 @@ skill-file sprawl. Quarantined framing routed to `sovereign-omega-v2/docs/FUTURE
 
 | Doc (local path) | Tier | admitted | Notes |
 |---|---|---|---|
-| `docs/TEMPORAL_SEAM.md` | T2 | true | Seam map: Replay→Temporal, DFA→LangGraph, ledger→PostgreSQL append-only, K8s/EKS, edge WASM. Constraints: replays byte-identical; Redis is observational-only (D0), never authoritative. No T4/T5 framing. |
+| `docs/archive/2026-12-23/TEMPORAL_SEAM.md` | T2 | true | Seam map: Replay→Temporal, DFA→LangGraph, ledger→PostgreSQL append-only, K8s/EKS, edge WASM. Constraints: replays byte-identical; Redis is observational-only (D0), never authoritative. No T4/T5 framing. |
 | `sovereign-omega-v2/docs/FORMAL_VERIFICATION_WASM.md` | T2 / T3 | true | Coq/Iris WASM compacting-allocator schema (Gate 188). T2 = TS impl (bounded generation, exclusive slot map, atomic relocation); T3 = two `Admitted.` lemmas, explicitly NOT grounding T0/T1; Iris library laws cited as T0. |
 | `sovereign-omega-v2/docs/SHP_EXECUTION_MODEL.md` | T0 | true | R→A→L→P→H single deterministic loop; LOCK = commitment boundary; SITR (pre-commit) ∩ AOIE (post-commit) = ∅. 8 formal invariants, FNV-1a `commitHash`, no `Date.now()`. Gate 14/15. |
-| `docs/PHI_HOLOGRAPHIC_COMPUTE.md` | T2 claim + T3/T4 framing | partial | ADMIT the engineering: branchless WGSL Fibonacci + inline det(Mⁿ)=±1 integrity check; Gates 604/605 at 61%≈φ. QUARANTINE the E₈ / "quantum critical point" / Ising correspondence — T3/T4 framing that must not ground the T2 claim. See FUTURE_PHASES. |
+| `docs/archive/2026-12-23/PHI_HOLOGRAPHIC_COMPUTE.md` | T2 claim + T3/T4 framing | partial | ADMIT the engineering: branchless WGSL Fibonacci + inline det(Mⁿ)=±1 integrity check; Gates 604/605 at 61%≈φ. QUARANTINE the E₈ / "quantum critical point" / Ising correspondence — T3/T4 framing that must not ground the T2 claim. See FUTURE_PHASES. |
 
 **Skill-extraction candidates (operator-gated):** `temporal-seam`, `formal-verification-wasm`,
 `shp-execution-model`. The φ-holographic doc's admitted T2 core fits the existing WebGPU /

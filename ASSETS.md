@@ -71,7 +71,7 @@
 
 | Asset | Status | Notes |
 |-------|--------|-------|
-| `docs/ANTHROPIC_PARTNERSHIP_BRIEF.md` | REAL | The Mythos alignment-gap pitch + runnable proof |
+| `docs/archive/2026-12-23/ANTHROPIC_PARTNERSHIP_BRIEF.md` | REAL | The Mythos alignment-gap pitch + runnable proof |
 | 17 Anthropic trust-center docs → skills | REAL | Encoded in-repo (commit a210c485); originals in Drive "Anthropic Resources" — **REFERENCE only, never redistribute** |
 | `scripts/proof-demo.sh` | REAL | One command, six constitutional proofs — the demo to send anyone |
 | EU AI Act Article 12 orientation | REAL | Replay-verifiable audit trails = the downstream-provider documentation gap Anthropic's own forms leave open |
@@ -141,7 +141,7 @@ New findings that no prior session had recorded:
 | **The triad exists ×3, cross-language** | `harness/sdk/{planner,generator,evaluator}` (Py) · `sovereign-mesh/nodes/{architect,artisan,auditor}` (Py, 53KB real logic) · `.claude/metacog/agent-mesh.mjs` (Node) | The α/β/γ fractal mesh is implemented three times in two languages — plus hypervisor twins in Rust (`src/hypervisor`) AND Python (`sovereign-mesh/hypervisor`, with `managed_settings.json`) |
 | **`vertex/serve.py` is an Anthropic-compatible gateway** | 45KB: `POST /v1/messages` drop-in + `GET /v1/audit/chain` | A *governed Claude API proxy* — product-shaped: point any Anthropic SDK at it, get constitutional audit chains for free |
 | **`agents/` is a full dual-backend org** | 34 depts registered on BOTH Anthropic Managed Agents (`register_managed.py`) and Vertex ADK (`register_vertex_adk.py`); `revenue_engine.py` (money pipeline), `red_team.py` (self-audit), `tools.py` (real I/O tools), `adaptive_lineage.json` (30 real hash-chained evolution events) | REAL, partially exercised |
-| **Launch materials already exist** | `docs/LAUNCH_KIT.md` (9KB) + `docs/COLD_EMAIL_TEMPLATE.md` (6.5KB) | Written weeks ago, never used — the distribution gap was diagnosed AND provisioned, then forgotten |
+| **Launch materials already exist** | `docs/archive/2026-12-23/LAUNCH_KIT.md` (9KB) + `docs/archive/2026-12-23/COLD_EMAIL_TEMPLATE.md` (6.5KB) | Written weeks ago, never used — the distribution gap was diagnosed AND provisioned, then forgotten |
 | **4th revenue channel wired** | `supabase/functions/github-sponsors` | GitHub Sponsors webhook + claim handler, live-deployable |
 | Ed25519 signed records, cross-language | `aegis-ccil-verifier/` (Py + Node byte-identical canonicalization; tamper-rejection test; fresh keypair per run — no committed keys) | REAL — guards the exact φ/ć/≤ canonicalization drift that once broke cross-verify |
 | Schema evolution with certificates | `packages/aegis-interface/generated/evolution/v{1→2,2→3}.cert.json` | WIT→{Rust,TS,Py} codegen emits *certified* schema migrations |

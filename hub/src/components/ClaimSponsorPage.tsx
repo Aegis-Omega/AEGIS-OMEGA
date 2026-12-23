@@ -46,7 +46,7 @@ export function ClaimSponsorPage() {
         <div className="p-6 rounded-lg border border-green-500/30 bg-green-950/20 mb-6">
           <div className="flex items-center gap-2 mb-4">
             <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-            <span className="text-green-400 text-sm font-mono">KEY PROVISIONED — {tier} tier</span>
+            <span className="text-green-400 text-sm font-mono">Your key is ready ({tier} tier)</span>
           </div>
           <p className="text-gray-400 text-sm mb-3">
             Store this securely. Also sent to <strong className="text-white">{email}</strong>.
@@ -60,8 +60,7 @@ export function ClaimSponsorPage() {
           </div>
         </div>
         <p className="text-gray-500 text-xs text-center">
-          Use as <code className="text-gray-400">x-api-key</code> header on every request to{' '}
-          <code className="text-gray-400">aegis-vertex.aegisomega.com</code>.
+          The public API does not accept sponsor keys yet. See the <a href="/docs" className="underline">API docs</a>.
         </p>
       </div>
     </div>
@@ -74,8 +73,8 @@ export function ClaimSponsorPage() {
 
         <h1 className="text-2xl font-bold text-white mb-2">Claim your API key</h1>
         <p className="text-gray-400 text-sm mb-8">
-          GitHub Sponsors get AEGIS platform access. Enter your GitHub username
-          and email to receive your API key.
+          For GitHub Sponsors. Enter your GitHub username and email to get your key.
+          The public API does not accept sponsor keys yet; keep the key for when it does.
         </p>
 
         <div className="space-y-4 mb-6">
@@ -115,7 +114,7 @@ export function ClaimSponsorPage() {
 
         <p className="text-gray-600 text-xs text-center mt-6">
           Not a sponsor?{' '}
-          <a href="/pricing" className="text-gray-500 hover:text-gray-300 underline">Purchase access →</a>
+          <a href="/pricing" className="text-gray-500 hover:text-gray-300 underline">See pricing</a>
         </p>
       </div>
     </div>
