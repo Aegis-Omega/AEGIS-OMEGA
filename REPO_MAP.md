@@ -90,9 +90,9 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 ---
 
 ## 6. Why sessions felt slow (not asked, but real)
-The hooks are heavy: `post-write.sh` runs `npm run typecheck` after **every** `.ts` edit;
-`pre-commit-gate.sh` runs full Gate 8 (test+typecheck+build) on **every** `git commit`. On an
-8 GB box that's the likely source of sluggishness.
+The hooks were heavy: `post-write.sh` ran `npm run typecheck` after **every** `.ts` edit and
+`pre-commit-gate.sh` ran full Gate 8 on **every** `git commit`. Both were later unwired and are
+now removed; the Stop hook typechecks only when TypeScript changed.
 
 ---
 
