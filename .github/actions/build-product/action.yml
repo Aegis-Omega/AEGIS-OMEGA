@@ -1,0 +1,35 @@
+name: Build product
+description: Install and build one commercial product.
+inputs:
+  product:
+    description: Product directory.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: '20'
+        cache: npm
+        cache-dependency-path: ${{ inputs.product }}/package-lock.json
+
+    - name: Use a writable npm cache on CircleCI
+      shell: bash
+      run: |
+        if [ "$HOME" = /home/circleci ]; then
+          echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+        fi
+
+    - name: Build ${{ inputs.product }}
+      shell: bash
+      run: |
+        # Products that import @shared compile packages/shared/*.tsx via tsc
+        # project paths; tsc resolves react/lucide-react from packages/shared's
+        # own node_modules, so install them before building.
+        if [ -f packages/shared/package-lock.json ]; then
+          (cd packages/shared && npm ci)
+        fi
+        cd "${{ inputs.product }}"
+        npm ci
+        npm run build
+        echo "✓ ${{ inputs.product }} production build complete"
