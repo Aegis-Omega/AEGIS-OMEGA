@@ -20,19 +20,19 @@
     "skills_root_scope": "canonical ordered array of path, sha256, and size_bytes",
     "state_hash_scope": "canonical manifest with state_hash omitted"
   },
-  "skills_root_hash": "57c9382e48efe26645ca9aeb3c8ed90ada94c562fdb3868ed1f41969dc203abd",
+  "skills_root_hash": "56b8cf08eb6c891e0c609876b5f1e4b67a9b20e16ec6de2a0aa0cbf24cbe0d86",
   "rotational_axis": {
     "axis_3": {
       "focus": "kinetic_entropy",
-      "manifest_hash": "448ce4036a6d99889682bca977be1fd651ce3e88eebb86ae706bad997303692a"
+      "manifest_hash": "0950ff04f2255dc7e05a6b9dee108a34b006e07fab92a6076c26715df17fb6b7"
     },
     "axis_6": {
       "focus": "dynamic_mutation",
-      "manifest_hash": "abeeb0a6018f38ef063220b7c497ecb8340ec169ad4e2f9a9e540cf8e4084588"
+      "manifest_hash": "10cc82740f5c13ec854d1200935bb631b4852aaea65f5b50d9db7cf1a1e609cd"
     },
     "axis_9": {
       "focus": "immutable_truth",
-      "manifest_hash": "b8d904494006c6c7764fcfd06b883f3808eaac37b45c56c539e4733ae716c740"
+      "manifest_hash": "11524dcae01ee019daba08810f5024d40e3a92aec51a191b39feafaef12e96d1"
     }
   },
   "cognitive_state": {
@@ -70,8 +70,8 @@
       }
     },
     "skills": {
-      "count": 49,
-      "root_hash": "57c9382e48efe26645ca9aeb3c8ed90ada94c562fdb3868ed1f41969dc203abd",
+      "count": 62,
+      "root_hash": "56b8cf08eb6c891e0c609876b5f1e4b67a9b20e16ec6de2a0aa0cbf24cbe0d86",
       "entries": [
         {
           "name": "run-aegis",
@@ -98,10 +98,34 @@
           "size_bytes": 9182
         },
         {
+          "name": "anthropic-alignment",
+          "path": "sovereign-omega-v2/.claude/skills/anthropic-alignment/SKILL.md",
+          "sha256": "a29b529cc0e5077f59a496327ca079e148c1ec5a07303b5594b7fafa7444bdf1",
+          "size_bytes": 36977
+        },
+        {
           "name": "audit-findings",
           "path": "sovereign-omega-v2/.claude/skills/audit-findings/SKILL.md",
           "sha256": "9d49ae21a70d2f0837588aa20b0837c0493c4926c7d1b1667e7c81acd9fd3ee1",
           "size_bytes": 3375
+        },
+        {
+          "name": "auto-agent",
+          "path": "sovereign-omega-v2/.claude/skills/auto-agent/SKILL.md",
+          "sha256": "19220c6538bb7268a0b71f588e08ba87ffa7e11a8a6e5831cb3a5a84f69d20f8",
+          "size_bytes": 7137
+        },
+        {
+          "name": "automaton-workflow",
+          "path": "sovereign-omega-v2/.claude/skills/automaton-workflow/SKILL.md",
+          "sha256": "319cbfe61387780a133f99ec39670cbd91e6335404ce1ac04ec650ac8d322633",
+          "size_bytes": 9989
+        },
+        {
+          "name": "autopoiesis",
+          "path": "sovereign-omega-v2/.claude/skills/autopoiesis/SKILL.md",
+          "sha256": "9b246b58463ad7f690d8fa454091763aae43742ea8aceb95b89dd277c776d9ef",
+          "size_bytes": 11156
         },
         {
           "name": "bls-threshold-aggregation",
@@ -120,6 +144,12 @@
           "path": "sovereign-omega-v2/.claude/skills/branch-coverage/SKILL.md",
           "sha256": "bdafb45a9030c000bcf5678e45e2896918fda57b252b4f185d49d3793e94fd9d",
           "size_bytes": 7368
+        },
+        {
+          "name": "chronology",
+          "path": "sovereign-omega-v2/.claude/skills/chronology/SKILL.md",
+          "sha256": "b45a32cb8fedc24c5e1406addfa06fbafddf29b5d9e3f92deb8a3f0f54c9f772",
+          "size_bytes": 19004
         },
         {
           "name": "claude-api-ref",
@@ -180,6 +210,12 @@
           "path": "sovereign-omega-v2/.claude/skills/dispatching-parallel-agents/SKILL.md",
           "sha256": "b21e1dabc5120e00ba15c4ecfe9c6787224a3d1e52c871fb78a93a3e4483128e",
           "size_bytes": 3381
+        },
+        {
+          "name": "docx",
+          "path": "sovereign-omega-v2/.claude/skills/docx/SKILL.md",
+          "sha256": "84d81987cd9e694ac3345d96d9dd809f574da5b4a813d90b31b4f02476cd04e3",
+          "size_bytes": 6371
         },
         {
           "name": "drift-check",
@@ -248,6 +284,12 @@
           "size_bytes": 6030
         },
         {
+          "name": "mcp-builder",
+          "path": "sovereign-omega-v2/.claude/skills/mcp-builder/SKILL.md",
+          "sha256": "bdaf79715dd2717bcdb7eb2ea84120760952126af2aa5a1513aa809744b2fe5f",
+          "size_bytes": 4318
+        },
+        {
           "name": "metacognition",
           "path": "sovereign-omega-v2/.claude/skills/metacognition/SKILL.md",
           "sha256": "ac20f5477282be5599e1dc29bb1cd5fa4cdac5a8cb4298981ca68d1ecd94400a",
@@ -260,10 +302,34 @@
           "size_bytes": 5608
         },
         {
+          "name": "mythos-bootstrap",
+          "path": "sovereign-omega-v2/.claude/skills/mythos-bootstrap/SKILL.md",
+          "sha256": "60d4ce87bdeda14f51003d1b8a6083a6cfe2313ebf4edaa694c7814af1f4214f",
+          "size_bytes": 5473
+        },
+        {
+          "name": "mythos",
+          "path": "sovereign-omega-v2/.claude/skills/mythos/SKILL.md",
+          "sha256": "96cd3e6d207fcc7dba6e529e2e37b76e3d8e2bf1850f1d6f660ba9d0c17e0896",
+          "size_bytes": 8391
+        },
+        {
+          "name": "pdf",
+          "path": "sovereign-omega-v2/.claude/skills/pdf/SKILL.md",
+          "sha256": "a4dcc5c324e366ac457dd19f04300380b77f9e83f1ac2c798b57cb24552bdd95",
+          "size_bytes": 7473
+        },
+        {
           "name": "plonky3-zk-compression",
           "path": "sovereign-omega-v2/.claude/skills/plonky3-zk-compression/SKILL.md",
           "sha256": "9c2b823a66ccdebb33be28e138420f13ee95dedf86a808b61d0c3388c378c6ae",
           "size_bytes": 3222
+        },
+        {
+          "name": "reload-skills",
+          "path": "sovereign-omega-v2/.claude/skills/reload-skills/SKILL.md",
+          "sha256": "19b7eaeb0b3caecb8bb2ff31757f76ac3bf72160c5586e2eb4c6e434e9305521",
+          "size_bytes": 2357
         },
         {
           "name": "replay-constitution",
@@ -302,6 +368,12 @@
           "size_bytes": 4788
         },
         {
+          "name": "skill-creator",
+          "path": "sovereign-omega-v2/.claude/skills/skill-creator/SKILL.md",
+          "sha256": "f2cb20c9d02878a817f97642511dd272d153787958e508e1267f325784f6d862",
+          "size_bytes": 3152
+        },
+        {
           "name": "spec-compliance",
           "path": "sovereign-omega-v2/.claude/skills/spec-compliance/SKILL.md",
           "sha256": "2e444b55f1304e40623edc4bed590bfb9271d85b9fd25fd07d38f9c9e32877fa",
@@ -324,6 +396,12 @@
           "path": "sovereign-omega-v2/.claude/skills/studio-spec/SKILL.md",
           "sha256": "b54ed50e1bc18339be7dc6a59d6090f551e8112f8137670a6274169f47642dcf",
           "size_bytes": 2383
+        },
+        {
+          "name": "substrate-ecology",
+          "path": "sovereign-omega-v2/.claude/skills/substrate-ecology/SKILL.md",
+          "sha256": "fe1030ea620648ef6c02b6dd4d1c27e80386e475d62d441b35c1b60c7fb67a8a",
+          "size_bytes": 3240
         },
         {
           "name": "systematic-debugging",
@@ -410,5 +488,5 @@
       "on_success": "broadcast-attested-verified-event-stream"
     }
   },
-  "state_hash": "882d86ee6130195429ac34e2eafb493b97e96cd57fac7c6d856ad829dc40a038"
+  "state_hash": "b0c1e7d9032f13f4ba42552713225ff8390d8b19f82c7b9203de9207fd3e5008"
 }
