@@ -1,4 +1,4 @@
-FROM ubuntu:22.04
+FROM ubuntu:26.04
 RUN apt-get update && apt-get install -y libssl-dev pkg-config ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY target/release/aegis_cl_psi /usr/local/bin/
 COPY deploy/audit_schema.json /etc/aegis/
