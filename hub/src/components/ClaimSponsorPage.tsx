@@ -4,6 +4,7 @@
 // the sponsorship is active before provisioning.
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { Button, Field } from '../design-system/index.js'
 import { Page } from './Site.js'
 
 const SUPABASE_URL  = (import.meta.env.VITE_SUPABASE_URL as string | undefined)
@@ -43,7 +44,7 @@ export function ClaimSponsorPage() {
   }
 
   const head = (
-    <div className="title">
+    <div className="wrap title">
       <h1>{apiKey ? 'Your key is ready' : 'Get your sponsor key'}</h1>
       <p>The public API does not accept sponsor keys yet. Keep the key for when it does.</p>
     </div>
@@ -54,7 +55,7 @@ export function ClaimSponsorPage() {
       <section>
         <p>Plan: {tier}. A copy was sent to {email}.</p>
         <pre tabIndex={0}>{apiKey}</pre>
-        <button type="button" onClick={() => void navigator.clipboard.writeText(apiKey)}>Copy key</button>
+        <Button onClick={() => void navigator.clipboard.writeText(apiKey)}>Copy key</Button>
       </section>
     </Page>
   )
@@ -62,16 +63,10 @@ export function ClaimSponsorPage() {
   return (
     <Page path="/claim-sponsor" head={head}>
       <form className="form" onSubmit={e => void claim(e)} noValidate>
-        <label>
-          GitHub username
-          <input value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" />
-        </label>
-        <label>
-          Email address
-          <input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
-        </label>
+        <Field label="GitHub username" value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" />
+        <Field label="Email address" type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" />
         {error && <div role="alert" className="error">{error}</div>}
-        <button disabled={loading}>{loading ? 'Checking your sponsorship' : 'Get key'}</button>
+        <Button type="submit" disabled={loading}>{loading ? 'Checking your sponsorship' : 'Get key'}</Button>
       </form>
     </Page>
   )

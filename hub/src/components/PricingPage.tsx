@@ -5,7 +5,7 @@ import { Page, REPO_URL } from './Site.js'
 
 export function PricingPage() {
   const head = (
-    <div className="title">
+    <div className="wrap title">
       <h1>Paid plans are closed for now</h1>
       <p>The API does not accept customer keys yet, so there is nothing to sell. Plans will open when a key bought here works from the first request.</p>
     </div>

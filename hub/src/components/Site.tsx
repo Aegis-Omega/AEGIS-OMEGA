@@ -1,6 +1,7 @@
 // Shared frame for the public pages: navigation, footer, live API status.
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Masthead } from '../design-system/index.js'
 
 export const API_BASE = 'https://aegis-vertex.aegisomega.com'
 export const REPO_URL = 'https://github.com/Aegis-Omega/AEGIS-OMEGA'
@@ -33,16 +34,11 @@ export function ApiStatus() {
 export function Page({ path, head, children }: { path: string; head: ReactNode; children: ReactNode }) {
   return (
     <>
-      <header>
-        <nav className="wrap nav">
-          <a className="home" href="/" aria-current={path === '/' ? 'page' : undefined}>AEGIS-Ω</a>
-          {LINKS.map(([href, label]) => (
-            <a key={href} href={href} aria-current={href === path ? 'page' : undefined}>{label}</a>
-          ))}
-        </nav>
-        <div className="wrap">{head}</div>
-      </header>
-      <main className="wrap sheet">{children}</main>
+      <Masthead links={LINKS} current={path} />
+      <main>
+        {head}
+        <div className="wrap sections">{children}</div>
+      </main>
       <footer className="foot">
         <div className="wrap">
           <span>Built by Tarik Skalić in Bihać</span>

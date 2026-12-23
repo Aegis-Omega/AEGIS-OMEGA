@@ -19,7 +19,7 @@ const ERRORS: [string, string, string][] = [
 
 export function DocsPage() {
   const head = (
-    <div className="title">
+    <div className="wrap title">
       <h1>API docs</h1>
       <p>
         Base address: <code>{API_BASE}</code>. Requests and responses are JSON. Every request except

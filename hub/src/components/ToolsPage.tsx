@@ -8,7 +8,7 @@ const TOOLS = [
 
 export function ToolsPage() {
   const head = (
-    <div className="title">
+    <div className="wrap title">
       <h1>Creator tools</h1>
       <p>Three small apps for people who post online. An AI model writes the suggestions; the scores are its opinion, not a forecast of views.</p>
     </div>
