@@ -97,3 +97,16 @@ now removed; the Stop hook typechecks only when TypeScript changed.
 ---
 
 *This map is descriptive, not a change. Deletions/fixes in §3–5 await operator approval.*
+
+---
+
+## 2026-11-24 addendum
+
+Added (WIRED = imported/run by tests only until CI runs them: hosted CI NOT_EXECUTED for this change set):
+- `harness/sdk/delta_packet.py`, `a2a_adapter.py`, `self_model_ledger.py` + `harness/tests/` — assistant hand-off and self-model ledger.
+- `scripts/delta-packet.py` — CLI to verify and reconcile delta packets.
+- `scripts/merge_gate.py` + `harness/policies/merge-policy.v1.json` — who may merge; replaces the keyword veto.
+- `agents/tests/test_tools_safety.py`, `test_tool_runner.py`; `sovereign-mesh/tests/` — first tests for those areas.
+
+Changed: `compliance/tombstone.ts`, `sovereign-mesh` auditor, `agents/tools.py`, `agents/tool_runner.py` are now fail-closed.
+The July inspection above (1,649 files) predates this; regenerate it before relying on file counts.

@@ -5,7 +5,7 @@
 > before a BUILDER stage may touch them.
 
 **Epistemic Tier: T0 (machine-readable authority)**
-**Updated:** 2026-06-19
+**Updated:** 2026-11-24 (new section: Agent hand-off & merge policy)
 
 ---
 
@@ -185,3 +185,20 @@ node scripts/verify-hashes.mjs   # must exit 0
 # Platform contract:
 python python/tests/test_platform.py   # must show 453 PASS
 ```
+
+---
+
+## Agent Hand-off & Merge Policy (added 2026-11-24)
+
+| Path | Role | Tier |
+|------|------|------|
+| `harness/sdk/delta_packet.py` | Hash-chained, evidence-bound hand-off packet; verify, chain, freshness, reconcile | T1 |
+| `harness/sdk/a2a_adapter.py` | A2A (JSON-RPC) adapter; verify-only, no effects | T2 |
+| `harness/sdk/self_model_ledger.py` | Self-model error ledger; authority NONE, never effect evidence | T2 |
+| `scripts/delta-packet.py` | CLI: verify / reconcile delta packets | T2 |
+| `scripts/merge_gate.py` | Merge decision from exact-head evidence: ADMIT / NEEDS_OPERATOR / DENY | T1 |
+| `harness/policies/merge-policy.v1.json` | Merge policy: never_merge lanes, frozen and operator paths, required checks | T1 |
+| `harness/tests/test_delta_packet.py`, `test_a2a_adapter.py`, `test_self_model_ledger.py` | Tests for the above | T1 |
+| `scripts/test_merge_gate.py` | Merge gate tests | T1 |
+| `agents/tests/test_tools_safety.py`, `test_tool_runner.py` | Agent tool safety and runner-loop tests | T1 |
+| `sovereign-mesh/tests/test_auditor_fail_closed.py` | Auditor fail-closed tests | T2 |

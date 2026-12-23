@@ -46,7 +46,7 @@ Wrong working directory is the most common false failure: check `pwd` first.
 ## Pull requests and required checks
 
 - Branch from `origin/main`, one PR per task. Never push to `main`; push with
-  `git push -u origin <branch>`, turn on auto-merge and keep the PR green yourself
+  `git push -u origin <branch>`, run `scripts/merge_gate.py`, turn on auto-merge and keep the PR green yourself
   (AGENTS.md, "Driving a PR to main without waiting").
 - `.claude.json` and `skill-hashes.sha256` are generated. Never edit them by hand:
   `python3 scripts/build-cognitive-manifest.py --canonical-source-ref --parent-state-hash <state_hash of origin/main:.claude.json>`

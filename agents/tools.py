@@ -20,11 +20,16 @@ Available tools:
 """
 from __future__ import annotations
 
+import asyncio
+import ipaddress
 import json
 import os
 import re
+import socket
+import sys
 import time
 from typing import Any
+from urllib.parse import urljoin, urlparse
 
 import httpx
 import redis.asyncio as aioredis
@@ -281,6 +286,26 @@ async def web_search(query: str, max_results: int = 5) -> str:
         return f"web_search error: {exc}"
 
 
+async def _blocked_url_reason(url: str) -> str | None:
+    """Why `url` must not be fetched, or None. Blocks non-http(s) schemes and any host
+    that resolves to a non-public address (loopback, private, link-local, metadata).
+    DNS can change between this check and the request; this narrows SSRF, it does not
+    replace network egress policy."""
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return "only http/https URLs with a host are supported"
+    try:
+        infos = await asyncio.get_running_loop().getaddrinfo(
+            parsed.hostname, parsed.port or (443 if parsed.scheme == "https" else 80),
+            proto=socket.IPPROTO_TCP)
+    except socket.gaierror:
+        return "host does not resolve"
+    for info in infos:
+        if not ipaddress.ip_address(info[4][0]).is_global:
+            return "host resolves to a non-public address"
+    return None
+
+
 async def fetch_url(url: str, max_bytes: int = 16384) -> str:
     """Fetch a URL and return extracted text."""
     max_bytes = max(1024, min(65536, max_bytes))
@@ -291,8 +316,19 @@ async def fetch_url(url: str, max_bytes: int = 16384) -> str:
         "Accept": "text/html,text/plain",
     }
     try:
-        async with httpx.AsyncClient(timeout=20.0, follow_redirects=True) as client:
-            resp = await client.get(url, headers=headers)
+        async with httpx.AsyncClient(timeout=20.0, follow_redirects=False) as client:
+            for _hop in range(6):  # every redirect hop is re-checked
+                blocked = await _blocked_url_reason(url)
+                if blocked:
+                    return f"fetch_url error: {blocked}"
+                resp = await client.get(url, headers=headers)
+                location = resp.headers.get("location")
+                if resp.is_redirect and location:
+                    url = urljoin(url, location)
+                    continue
+                break
+            else:
+                return "fetch_url error: too many redirects"
         raw = resp.text[:max_bytes * 4]  # oversample, then trim after stripping tags
         # Strip HTML
         text = re.sub(r"<script[^>]*>.*?</script>", " ", raw, flags=re.DOTALL)
@@ -348,8 +384,13 @@ async def search_github(
         return f"search_github error: {exc}"
 
 
+_MEMORY_KEY = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+
+
 async def read_memory(namespace: str, key: str) -> str:
     """Read from Redis KV. Returns empty string if not set."""
+    if not _MEMORY_KEY.match(key):
+        return "memory_key_invalid"
     try:
         redis = await aioredis.from_url(REDIS_URL, decode_responses=True)
         val = await redis.get(f"aegis:agent:{namespace}:{key}")
@@ -361,6 +402,8 @@ async def read_memory(namespace: str, key: str) -> str:
 
 async def write_memory(namespace: str, key: str, value: str) -> str:
     """Write to Redis KV with 7-day TTL."""
+    if not _MEMORY_KEY.match(key):
+        return "memory_key_invalid"
     if len(value) > 65536:
         value = value[:65536]
     try:
@@ -377,16 +420,31 @@ def current_datetime() -> str:
     return datetime.datetime.utcnow().isoformat() + "Z"
 
 
+def _limit_child() -> None:
+    """Runs in the child before exec: CPU, memory, file size and descriptor limits."""
+    try:
+        import resource
+        for res, cap in ((resource.RLIMIT_CPU, 15), (resource.RLIMIT_AS, 512 * 1024 * 1024),
+                         (resource.RLIMIT_FSIZE, 10 * 1024 * 1024), (resource.RLIMIT_NOFILE, 64)):
+            resource.setrlimit(res, (cap, cap))
+    except Exception:  # noqa: BLE001 - limits are best-effort on non-POSIX hosts
+        pass
+
+
 async def run_python(code: str, timeout: int = 10) -> str:
     """Execute a Python snippet in a subprocess and return combined stdout/stderr."""
-    import asyncio
     timeout = max(1, min(15, timeout))
     try:
+        # Isolated interpreter, scrubbed environment (no API keys, no cloud credentials),
+        # and kernel resource limits. Network egress is NOT blocked here: enforce that at
+        # the container or VPC level.
         proc = await asyncio.create_subprocess_exec(
-            "python", "-c", code,
+            sys.executable, "-I", "-c", code,
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             cwd="/tmp",
+            env={"PATH": "/usr/local/bin:/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"},
+            preexec_fn=_limit_child,
         )
         try:
             stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
