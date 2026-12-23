@@ -1,5 +1,10 @@
+---
+paths:
+  - "test/**"
+  - "sovereign-omega-v2/test/**"
+---
+
 # Testing Rules
-## Applied to: test/**
 ## Epistemic Tier: T0
 
 Every gate test must pass before the agent proceeds to the next build gate.
