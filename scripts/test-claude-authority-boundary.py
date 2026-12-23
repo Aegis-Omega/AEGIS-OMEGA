@@ -74,14 +74,36 @@ class ClaudeAuthorityGuardBehaviorTests(TestCase):
         result = self.run_guard(tool_name, tool_input)
         return result["hookSpecificOutput"]["permissionDecision"]
 
-    def test_every_bash_git_push_is_denied(self) -> None:
+    def test_bash_git_push_to_main_or_ambiguous_is_denied(self) -> None:
         for command in (
             "git push",
-            "git push origin feature/x",
+            "git push origin",
             "npm test && git push origin main",
+            "git push origin HEAD:main",
+            "git push origin HEAD:refs/heads/main",
+            "git push origin feature/x:main",
+            "git push -f origin feature/x",
+            "git push --force-with-lease origin feature/x",
+            "git push origin +feature/x",
+            "git push --all origin",
+            "git push --mirror origin",
+            "git push --delete origin feature/x",
+            "git push origin feature/x; git push origin main",
+            "git push origin HEAD",
+            "git -C /repo push origin MAIN",
         ):
             with self.subTest(command=command):
                 self.assertEqual(self.decision("Bash", {"command": command}), "deny")
+
+    def test_bash_git_push_to_explicit_non_main_branch_is_allowed(self) -> None:
+        for command in (
+            "git push origin feature/x",
+            "git push -u origin claude/fix-1",
+            "git push -q origin HEAD:claude/fix-1",
+            "npm test && git push origin repair/example-v1",
+        ):
+            with self.subTest(command=command):
+                self.assertEqual(self.decision("Bash", {"command": command}), "allow")
 
     def test_non_push_bash_is_allowed(self) -> None:
         self.assertEqual(self.decision("Bash", {"command": "git status --short"}), "allow")

@@ -36,10 +36,33 @@ for d in "${CLAUDE_PROJECT_DIR:-}" "$PWD" /home/user/AEGIS-OMEGA /workspace/AEGI
 
 ## Changing code
 
-- Never write to `main`, never merge, never force-push, never rewrite history. Work on an
-  explicit branch; check its head before every push and verify the blob SHAs after.
-- In Claude Code the authority guard (`scripts/claude-authority-guard.py`) blocks pushes
-  from the shell; push through the GitHub MCP (`push_files`) to a non-main branch.
+- Never write to `main` directly, never force-push, never rewrite history. Work on an
+  explicit branch; check its head before every push and verify the remote head after.
+- Push one explicit non-main branch: `git push -u origin <branch>`. The authority guard
+  (`scripts/claude-authority-guard.py`) is being narrowed to allow exactly that in #847;
+  until it lands it denies every shell push. Never bypass it; if it blocks you, hand the
+  operator a `git format-patch` file.
+
+## Driving a PR to main without waiting
+
+Agents own their PRs end to end; the operator does not have to be asked or pinged.
+
+1. Open the PR, then turn on GitHub auto-merge (squash). GitHub merges only when every
+   required check on the current head is green, so no agent decides a merge on its own
+   judgment and nothing merges over red.
+2. Keep it mergeable yourself: fix red required checks at the root cause, merge `main`
+   into the branch on conflict, regenerate `.claude.json` with
+   `scripts/build-cognitive-manifest.py --canonical-source-ref --parent-state-hash <main state_hash>`
+   after every main merge, and keep "Head: `<sha>`" in the body equal to the current head.
+3. A failure that is also red on `main` or comes from infrastructure (CircleCI runner,
+   Cloudflare/Vercel projects, rate limits) is not the PR's: note it once on the PR and
+   continue.
+4. Never skip, disable or weaken a test or a required check to get green.
+
+Still reserved for the operator's explicit word: the frozen files above, secrets and
+`.env`, billing and spending, branch protection and required-check sets, the authority
+guard and the `.claude/` permission and hook settings, deploys to production, and any PR another
+person or agent opened.
 - Frozen: `sovereign-omega-v2/python/gate.py`, `dna.py`, `router.py`. Never commit `.env`
   files or secrets.
 - Gate before a commit that touches TypeScript:
