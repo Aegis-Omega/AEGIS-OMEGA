@@ -7,7 +7,7 @@ export const API_BASE = 'https://aegis-vertex.aegisomega.com'
 export const REPO_URL = 'https://github.com/Aegis-Omega/AEGIS-OMEGA'
 
 const LINKS: [string, string][] = [
-  ['/tools', 'Tools'], ['/docs', 'API docs'], ['/pricing', 'Pricing'],
+  ['/docs', 'API docs'], ['/pricing', 'Pricing'],
 ]
 
 const STATUS = {
