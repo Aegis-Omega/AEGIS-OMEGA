@@ -489,6 +489,9 @@ class AuthorityEvaluator:
                 if approval.valid_through_generation < request.current_generation: reasons.append("APPROVAL_EXPIRED")
                 try: _assert_hash("approval.signature_root", approval.signature_root)
                 except SovereignExecutionError: reasons.append("APPROVAL_UNSIGNED")
+                # A well-formed signature_root is not a signature. Until an operator signature
+                # is actually verified (issue #776, ADR-0022 D3), no approval grants authority.
+                reasons.append("TRUSTED_APPROVAL_VERIFIER_UNAVAILABLE")
 
         if policy and policy.get("external_idempotency"):
             if request.idempotency_key == "NONE" and request.compensation_reference == "NONE":
