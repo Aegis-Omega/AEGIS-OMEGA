@@ -54,3 +54,14 @@ def test_threshold_is_phi():
     agents = [("a", ir(V1))]
     result = reach_consensus(agents, ir(PROPOSAL))
     assert result.threshold == PHI_QUORUM
+
+
+def test_unanimous_loss_cannot_hide_behind_other_obligations():
+    # Every agent finds NoFieldLoss violated. 9/12 obligations hold overall
+    # (0.75 >= 1/phi), but that one obligation is verified by nobody.
+    agents = [(name, ir(V1)) for name in ("a", "b", "c")]
+    without_id = V1.replace("id: string, ", "")
+    result = reach_consensus(agents, ir(without_id))
+    assert result.ratio == 0.75
+    assert result.unmet == ["NoFieldLoss"]
+    assert not result.committed

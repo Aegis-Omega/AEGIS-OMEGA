@@ -254,3 +254,52 @@ def test_dispatch_binds_established_repository_knowledge_into_authority_and_task
     }
     assert len(executed) == 1
     assert executed[0].context["repository_knowledge"] == calls[0]["action"]["repository_knowledge"]
+
+
+@pytest.mark.parametrize("check, governance, expected", [
+    (None, {"is_valid": True}, None),                         # nobody checked the work
+    (lambda out: "42" in out, {"is_valid": True}, True),
+    (lambda out: "43" in out, {"is_valid": True}, False),
+    (lambda out: 1 / 0, {"is_valid": True}, None),            # a broken check proves nothing
+    (None, {"is_valid": False}, False),
+    (lambda out: True, {"is_valid": False}, False),
+])
+def test_only_a_checked_outcome_becomes_skill_evidence(
+    monkeypatch: Any, check: Any, governance: dict[str, Any], expected: bool | None,
+) -> None:
+    legacy = coordinator._legacy
+    role = coordinator.AgentRole.ENGINEERING
+    recorded: list[Any] = []
+
+    class Closable:
+        def __init__(self, *_args: Any) -> None: ...
+        async def aclose(self) -> None: ...
+        async def increment_task_count(self) -> int: return 1
+
+    async def connect(*_args: Any, **_kwargs: Any) -> Closable: return Closable()
+    async def cycle(*_args: Any) -> tuple[str, dict[str, Any]]:
+        return "the answer is 42 HARMONIZE_COMPLETE", governance
+
+    monkeypatch.setenv("AEGIS_SWARM_LIVE", "1")
+    monkeypatch.setattr(legacy.aioredis, "from_url", connect)
+    monkeypatch.setattr(legacy, "AgentMemory", Closable)
+    monkeypatch.setattr(legacy, "ProxyClient", Closable)
+    monkeypatch.setattr(legacy, "_ralph_cycle", cycle)
+    monkeypatch.setattr(legacy, "_load_agent_defs", lambda: {"agents": {role.value: {
+        "memory_namespace": "t", "capabilities": ["cap"], "evolving": True}}})
+    monkeypatch.setattr(legacy._skill_router, "emit_skill_event",
+                        lambda cap, success: recorded.append(("skill", success)))
+    monkeypatch.setattr(legacy, "_record_evolution",
+                        lambda _role, _caps, success: recorded.append(("lineage", success)))
+
+    task = legacy.AgentTask(task_id="t", role=role, instruction="x")
+    task.outcome_check = check
+    result = asyncio.run(legacy.run_agent(task))
+    assert recorded == ([] if expected is None else [("skill", expected), ("lineage", expected)])
+    assert result.outcome_verified is expected
+
+
+def test_check_command_judges_the_output_by_exit_code() -> None:
+    check = coordinator._legacy._command_check(f"{sys.executable} -c \"import sys; sys.exit('42' not in sys.stdin.read())\"")
+    assert check("the answer is 42") is True
+    assert check("no idea") is False

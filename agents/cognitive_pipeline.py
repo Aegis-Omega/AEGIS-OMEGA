@@ -178,7 +178,9 @@ def constitutional_scorer() -> KanScorer:
     inner_edges = []
     for _hidden in range(4):
         inner_edges.extend([ramp(), ramp(), penalty(), ramp()])
-    inner = KanLayer(n_in=4, n_out=4, edges=inner_edges, rescale_shift=2)
+    # Hidden sums reach 360. The outer LUT index is INT4, so shift by 4: a smaller
+    # shift pins nearly every input at index 15 and the score becomes a constant.
+    inner = KanLayer(n_in=4, n_out=4, edges=inner_edges, rescale_shift=4)
     outer = KanLayer(n_in=4, n_out=1, edges=[ramp(), ramp(), ramp(), ramp()], rescale_shift=2)
     return KanScorer(inner, outer)
 
@@ -221,6 +223,10 @@ def arbitrate(claim: str, scorer: KanScorer, log: KanInferenceLog) -> dict[str, 
     ARBITRATION gate: score a claim, hash-chain the decision, return the verdict.
     Hard quarantine on any T4/T5 keyword regardless of score (the gate is not
     a vote — T4/T5 contamination is a veto, mirroring the constitutional rule).
+
+    T0 and T1 are earned by proof or independent validation, which a sentence
+    cannot carry. Keywords therefore only set `claimed_tier`; the granted `tier`
+    of an unproven T0/T1 claim is T2, an engineering hypothesis.
     """
     low = claim.lower()
     t45_hit = next((k for k in _T45_KW if k in low), None)
@@ -228,26 +234,29 @@ def arbitrate(claim: str, scorer: KanScorer, log: KanInferenceLog) -> dict[str, 
     rec = log.append_scored(scorer, features)
 
     if t45_hit is not None:
-        tier, admitted = "T4/T5", False
+        claimed_tier, admitted = "T4/T5", False
         reason = f"T4/T5 contamination keyword: '{t45_hit}'"
     elif any(k in low for k in _T0_KW):
-        tier, admitted = "T0", rec.score >= ADMISSION_THRESHOLD
-        reason = "T0 mechanical keywords present"
+        claimed_tier, admitted = "T0", rec.score >= ADMISSION_THRESHOLD
+        reason = "claims T0 without proof — held at T2"
     elif any(k in low for k in _T1_KW):
-        tier, admitted = "T1", rec.score >= ADMISSION_THRESHOLD
-        reason = "T1 empirical keywords present"
+        claimed_tier, admitted = "T1", rec.score >= ADMISSION_THRESHOLD
+        reason = "claims T1 without validation — held at T2"
     elif any(k in low for k in _T2_KW):
-        tier, admitted = "T2", rec.score >= ADMISSION_THRESHOLD
+        claimed_tier, admitted = "T2", rec.score >= ADMISSION_THRESHOLD
         reason = "T2 engineering-hypothesis keywords present"
     else:
-        tier, admitted = "T3", rec.score >= ADMISSION_THRESHOLD
+        claimed_tier, admitted = "T3", rec.score >= ADMISSION_THRESHOLD
         reason = "no tier keywords — defaulted to T3 conjecture"
+
+    tier = "T2" if claimed_tier in ("T0", "T1") else claimed_tier
 
     return {
         "claim": claim,
         "features": features,
         "kan_score": rec.score,
         "tier": tier,
+        "claimed_tier": claimed_tier,
         "admitted": admitted,
         "reason": reason,
         "record_hash": rec.record_hash.hex(),
@@ -383,14 +392,14 @@ async def run_pipeline(topic: str, claims: list[str] | None = None,
 
             # Stage 3 — batch_processor: synthesize admitted claims
             admitted_text = "\n".join(
-                f"  [{v['tier']}] {v['claim']}" for v in result.admitted[:8]
+                f"  [{v['tier']}, claims {v['claimed_tier']}] {v['claim']}" for v in result.admitted[:8]
             )
             batch_task = (
                 f"You are the BATCH PROCESSOR. Synthesize these admitted claims about "
                 f"'{topic}' into a structured knowledge summary:\n\n{admitted_text}\n\n"
                 "Produce: (a) the 3 strongest claims with supporting evidence, "
                 "(b) the gaps that need more research, (c) one verified citation "
-                "per admitted T0/T1 claim. Use fetch_url if you need to verify a source. "
+                "per claim that claims T0/T1. Use fetch_url if you need to verify a source. "
                 "Write the synthesis to memory key 'synthesis'."
             )
             batch_r = await run_with_tools(
