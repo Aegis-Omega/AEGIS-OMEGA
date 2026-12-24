@@ -15,7 +15,7 @@ import re
 import sys
 
 SCHEMA = "aegis-mira-rh-proof-ir/v1"
-ALLOWED = {"reflection_polynomial", "finite_gram_sos", "support_prime_cutoff"}
+ALLOWED = {"reflection_polynomial", "two_moment_polynomial", "finite_gram_sos", "support_prime_cutoff"}
 MAX_INPUT_BYTES = 1_000_000
 MAX_DEGREE = 64
 MAX_DIMENSION = 64
@@ -162,6 +162,54 @@ def inverse_normal_form(P: tuple[F, ...]) -> tuple[F, ...]:
     return R
 
 
+def forward_two_moment(E: tuple[F, ...], O: tuple[F, ...]) -> tuple[F, ...]:
+    """P(s)=s(s-1)[E((s-1/2)^2)+(s-1/2)O((s-1/2)^2)]."""
+    t = (F(-1, 2), F(1))
+    u = mul(t, t)
+    return mul(add(u, (F(-1, 4),)),
+               add(compose(E, u), mul(t, compose(O, u))))
+
+
+def inverse_two_moment(P: tuple[F, ...]) -> tuple[tuple[F, ...], tuple[F, ...]]:
+    """Unique even/odd quotient, iff P(0)=P(1)=0 in Q[s]."""
+    if P == (F(0),):
+        raise ProofHold("HOLD_ZERO_WITNESS: zero polynomial is not an RH witness")
+    if ev(P, F(0)) != 0 or ev(P, F(1)) != 0:
+        raise ProofHold("HOLD_MELLIN_MOMENTS_NOT_ZERO")
+    shifted = compose(P, (F(1, 2), F(1)))
+    quotient, remainder = divide(shifted, (F(-1, 4), F(0), F(1)))
+    if remainder != (F(0),):
+        raise ProofHold("HOLD_TWO_MOMENT_FACTORIZATION_FAILED")
+    E = trim(list(quotient[::2]))
+    O = trim(list(quotient[1::2]))
+    if forward_two_moment(E, O) != P:
+        raise ProofHold("HOLD_TWO_MOMENT_REPLAY_MISMATCH")
+    return E, O
+
+
+def check_two_moment(statement: dict) -> dict:
+    _keys(statement, {"coefficients_s_ascending"})
+    P = poly(statement["coefficients_s_ascending"])
+    E, O = inverse_two_moment(P)
+    parity = ("EVEN" if O == (F(0),) else
+              "ODD" if E == (F(0),) else "MIXED")
+    return {
+        "claim": "P(0)=P(1)=0 as exact Q[s] identities; unique even/odd quotient",
+        "checked_scope": "ALL_COMPLEX_S_BY_POLYNOMIAL_IDENTITY",
+        "degree": len(P) - 1,
+        "P_s_ascending": [fmt(v) for v in P],
+        "E_u_ascending": [fmt(v) for v in E],
+        "O_u_ascending": [fmt(v) for v in O],
+        "reflection_class": parity,
+        "proof_rule": "P(s)=s(s-1)[E((s-1/2)^2)+(s-1/2)O((s-1/2)^2)]",
+        "source_theorem": "Euclidean division by t^2-1/4 + unique even-odd splitting in Q[t]",
+        "analytic_claims": [
+            "Polynomial moment factors alone do not prove a Mellin source is in WeilCompactSmoothGV1",
+            "Mellin integration by parts, explicit formula, universal Weil positivity, and RH remain OPEN",
+        ],
+    }
+
+
 def _fraction_vector(xs: object, max_len: int) -> tuple[F, ...]:
     if not isinstance(xs, list) or not xs or len(xs) > max_len:
         raise ProofHold("HOLD_VECTOR_DIMENSIONS")
@@ -252,6 +300,8 @@ def compile_statement(request: dict) -> dict:
     kind = request["kind"]
     if kind == "reflection_polynomial":
         checked = check_reflection(request["statement"])
+    elif kind == "two_moment_polynomial":
+        checked = check_two_moment(request["statement"])
     elif kind == "finite_gram_sos":
         checked = check_gram(request["statement"])
     else:

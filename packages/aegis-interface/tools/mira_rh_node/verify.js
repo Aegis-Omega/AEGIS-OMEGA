@@ -83,6 +83,34 @@ function check(receipt){
         'full explicit formula, universal Weil positivity, and RH are OPEN'
       ]
     };
+  } else if(receipt.kind==='two_moment_polynomial'){
+    must(keys(st,['coefficients_s_ascending']) && Array.isArray(st.coefficients_s_ascending) &&
+      st.coefficients_s_ascending.length>=1 && st.coefficients_s_ascending.length<=65,'TWO_MOMENT_INPUT');
+    const P=tr(st.coefficients_s_ascending.map(q));
+    must(!pe(P,[Z]),'ZERO_POLYNOMIAL');
+    must(evalQ(P,Z).eq(Z) && evalQ(P,O).eq(Z),'TWO_MOMENTS');
+    must(Array.isArray(c?.E_u_ascending) && c.E_u_ascending.length>=1 && c.E_u_ascending.length<=65 &&
+      Array.isArray(c?.O_u_ascending) && c.O_u_ascending.length>=1 && c.O_u_ascending.length<=65,'EVEN_ODD_SHAPES');
+    const E=tr(c.E_u_ascending.map(q)), Odd=tr(c.O_u_ascending.map(q));
+    const t=[HALF.neg(),O],u=mu(t,t),factor=ad(u,[QUARTER.neg()]);
+    const reconstruct=mu(factor,ad(co(E,u),mu(t,co(Odd,u))));
+    must(pe(P,reconstruct),'TWO_MOMENT_REPLAY');
+    const parity=pe(Odd,[Z])?'EVEN':pe(E,[Z])?'ODD':'MIXED';
+    expected={
+      claim:'P(0)=P(1)=0 as exact Q[s] identities; unique even/odd quotient',
+      checked_scope:'ALL_COMPLEX_S_BY_POLYNOMIAL_IDENTITY',
+      degree:P.length-1,
+      P_s_ascending:P.map(x=>x.str()),
+      E_u_ascending:E.map(x=>x.str()),
+      O_u_ascending:Odd.map(x=>x.str()),
+      reflection_class:parity,
+      proof_rule:'P(s)=s(s-1)[E((s-1/2)^2)+(s-1/2)O((s-1/2)^2)]',
+      source_theorem:'Euclidean division by t^2-1/4 + unique even-odd splitting in Q[t]',
+      analytic_claims:[
+        'Polynomial moment factors alone do not prove a Mellin source is in WeilCompactSmoothGV1',
+        'Mellin integration by parts, explicit formula, universal Weil positivity, and RH remain OPEN'
+      ]
+    };
   } else if(receipt.kind==='finite_gram_sos'){
     must(keys(st,['matrix','vectors','weights']) && Array.isArray(st.matrix) &&
       Array.isArray(st.vectors) && Array.isArray(st.weights) && st.matrix.length>=1 &&
