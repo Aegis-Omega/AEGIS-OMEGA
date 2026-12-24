@@ -37,7 +37,7 @@ import uuid
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, AsyncIterator, Callable
+from typing import Callable
 
 import httpx
 import redis.asyncio as aioredis

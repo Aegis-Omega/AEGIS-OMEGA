@@ -272,8 +272,12 @@ def test_only_a_checked_outcome_becomes_skill_evidence(
     recorded: list[Any] = []
 
     class Closable:
-        def __init__(self, *_args: Any) -> None: ...
-        async def aclose(self) -> None: ...
+        def __init__(self, *_args: Any) -> None:
+            pass
+
+        async def aclose(self) -> None:
+            pass
+
         async def increment_task_count(self) -> int: return 1
 
     async def connect(*_args: Any, **_kwargs: Any) -> Closable: return Closable()
