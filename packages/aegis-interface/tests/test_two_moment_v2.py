@@ -1,7 +1,6 @@
 """Exact two-moment normal form: source-bound mathematical expansion tests."""
 from __future__ import annotations
 
-import copy
 from fractions import Fraction as F
 import hashlib
 import json
