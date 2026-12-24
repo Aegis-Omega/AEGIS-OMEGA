@@ -11,7 +11,7 @@ import unittest
 HERE = Path(__file__).resolve()
 ROOT = HERE.parents[3]
 MOD = ROOT / 'packages/aegis-interface/aegis_interface/math_rh.py'
-EXAMPLES = ROOT / 'examples'
+EXAMPLES = HERE.parent / 'fixtures'
 spec = importlib.util.spec_from_file_location('mira_math_rh', MOD)
 math = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(math)
