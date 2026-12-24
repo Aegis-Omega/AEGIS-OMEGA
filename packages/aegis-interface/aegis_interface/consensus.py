@@ -5,10 +5,12 @@ re-derives the evolution against *its own* local contract graph and discharges
 the proof obligations (RFC 0005 §4). Consensus operates on **verified
 obligations, not opinions** (the user's refinement):
 
-    φ = (verified obligations) / (total obligations)      committed iff φ ≥ τ
+    φ_o = (agents that verified obligation o) / (agents)  committed iff every φ_o ≥ τ
 
 where the default threshold τ is the constitutional 1/φ quorum
-``(√5−1)/2`` (RFC 0001 root law). Because the tally is over discharged
+``(√5−1)/2`` (RFC 0001 root law). Each obligation needs its own quorum: an overall
+average would let a loss every agent reports hide behind the obligations that hold.
+Because the tally is over discharged
 obligations rather than votes, it is fully reproducible.
 
 The peer-to-peer gossip transport of RFC 0005 §3 is infrastructure; this
@@ -45,6 +47,7 @@ class ConsensusResult:
     verified: int = 0
     total: int = 0
     committed: bool = False
+    unmet: list[str] = dc_field(default_factory=list)  # obligations below quorum
 
     @property
     def ratio(self) -> float:
@@ -56,6 +59,8 @@ class ConsensusResult:
             f"(φ={self.ratio:.4f} vs threshold τ={self.threshold:.4f}; "
             f"{self.verified}/{self.total} obligations verified)"
         ]
+        if self.unmet:
+            lines.append(f"  unmet obligations: {', '.join(self.unmet)}")
         for v in self.verdicts:
             status = "all obligations hold" if v.all_hold else f"failed: {', '.join(v.failed)}"
             lines.append(f"  - {v.agent}: {v.verified}/{v.total} — {status}")
@@ -76,17 +81,21 @@ def reach_consensus(
     proposed: IR,
     threshold: float = PHI_QUORUM,
 ) -> ConsensusResult:
-    """Tally independently-discharged obligations against the 1/φ quorum."""
+    """Tally independently-discharged obligations, each against the 1/φ quorum."""
     if not agents:
         raise ValueError("consensus requires at least one agent")
     verdicts = [agent_verify(name, local, proposed) for name, local in agents]
     verified = sum(v.verified for v in verdicts)
     total = sum(v.total for v in verdicts)
-    ratio = verified / total if total else 0.0
+    unmet = [
+        o for o in OBLIGATIONS
+        if sum(o not in v.failed for v in verdicts) / len(verdicts) < threshold
+    ]
     return ConsensusResult(
         verdicts=verdicts,
         threshold=threshold,
         verified=verified,
         total=total,
-        committed=ratio >= threshold,
+        committed=not unmet,
+        unmet=unmet,
     )

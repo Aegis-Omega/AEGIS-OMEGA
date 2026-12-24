@@ -1,97 +1,20 @@
 # aegis-omega
 
-Python SDK and `aegis` CLI for the AEGIS-Ω Platform — governed multi-agent AI
-with a constitutional audit trail. Every call returns a
-[`PlatformEnvelope`](https://aegisomega.com/platform) (contract version `1.0.0`)
-carrying an `audit_chain_hash` and a `chain_valid` flag.
+A Python library and an `aegis` command that:
 
-- Zero required dependencies — the synchronous client uses only the standard
-  library (`urllib`).
-- Optional `aiohttp`-based async client (`pip install aegis-omega[async]`).
-- Python 3.10+.
+- record calls to AI models in a hash-chained file, so later changes to the file can be detected;
+- compare a model's claims with the evidence you gave it, field by field;
+- talk to an AEGIS Python server.
+
+The first two work offline or with your own Anthropic key. Python 3.10 or newer, no required dependencies.
 
 ## Install
 
 ```bash
-pip install -e .            # from this directory
-# or, with the async client:
-pip install -e ".[async]"
+pip install "git+https://github.com/Aegis-Omega/AEGIS-OMEGA.git#subdirectory=packages/aegis-py"
 ```
 
-This registers the `aegis` console script.
-
-## CLI
-
-```
-aegis <command> [options]
-
-Commands:
-  status                     Check platform health (no auth required)
-  collaborate <objective>    Synchronous 39-department swarm
-  execute <objective>        Async execution with a live SSE event stream
-  get <execution_id>         Fetch a completed execution by ID
-  delete <execution_id>      Remove a stored execution
-
-Global options:
-  --key API_KEY              API key (default: $AEGIS_API_KEY)
-  --base URL                 Base URL override (default: $AEGIS_BASE_URL or production)
-  --json                     Output raw JSON
-  --timeout SECS             Request timeout (default: 60)
-```
-
-`collaborate` and `execute` accept `--mode` (one of `revenue`, `analysis`,
-`gtm`, `retention`, `competitive`, `technical`, `regulatory`, `fundraising`;
-default `analysis`) and `--live` (live Claude inference instead of demo mode).
-
-### Environment
-
-| Variable          | Purpose                                                        |
-|-------------------|----------------------------------------------------------------|
-| `AEGIS_API_KEY`   | API key for authenticated commands (or pass `--key`).          |
-| `AEGIS_BASE_URL`  | Override the platform base URL (default: production endpoint).  |
-
-`status` is public and needs no key; all other commands require one.
-
-### Examples
-
-```bash
-aegis status
-aegis collaborate "Enter EU fintech market Q4 2026" --mode gtm
-aegis execute "Design a retention program" --mode retention
-aegis get <execution_id>
-```
-
-## Library
-
-Synchronous client (standard library only):
-
-```python
-from aegis import AegisClient
-
-client = AegisClient("aegis_your_key")            # or AEGIS_API_KEY via CLI
-status = client.status()                          # public, no key needed
-result = client.collaborate("Enter EU fintech market Q4 2026", mode="gtm")
-
-print(result.constitutional_audit.verdict)        # "APPROVED" | "FLAG" | "QUARANTINE"
-print(result.departments_collaborated)            # 39
-print(result.chain_valid, result.audit_chain_hash)
-```
-
-Async client (requires `aiohttp`):
-
-```python
-from aegis import AsyncAegisClient
-
-async with AsyncAegisClient("aegis_your_key") as client:
-    result = await client.collaborate("Enter EU fintech market Q4 2026", mode="gtm")
-    print(result.constitutional_audit.verdict)
-```
-
-Both clients target the same `/platform/*` endpoints and validate the
-`PlatformEnvelope` contract version on every response; a mismatch raises
-`AegisError`.
-
-## Receipts — a verifiable trail of LLM calls
+## Record model calls
 
 ```python
 from anthropic import Anthropic
@@ -111,7 +34,7 @@ provider, sequence, previous hash). Editing, reordering or dropping any receipt
 makes verification fail. A VALID chain proves integrity and order only: it does
 not yet prove who recorded it (signing is Phase 2).
 
-## Evidence-checked answers — integrity is not truth
+## Check claims against evidence
 
 A valid receipt chain proves what the model said, not that it was right.
 `verified_answer` makes the model return its answer **plus one structured claim per
@@ -131,6 +54,24 @@ result["verdict"]   # {"status": "claims_consistent_prose_unchecked" | "contradi
 
 A claim about a record that does not exist is `fabricated`; a differing field is a
 `mismatch`. Scope: structured claims against structured evidence only.
+
+## Talking to a server
+
+The server commands (`status`, `collaborate`, `execute`, `get`, `delete`) and the `AegisClient` and `AsyncAegisClient` classes expect the response format of the Python server in `sovereign-omega-v2/python/`. Run that server and point the command at it:
+
+```bash
+aegis --base http://localhost:7890 --key YOUR_KEY status
+aegis --base http://localhost:7890 --key YOUR_KEY collaborate "Enter the EU fintech market" --mode gtm
+```
+
+They do not work with the public API at `aegis-vertex.aegisomega.com`, which returns different fields. Call that one over HTTP; see the [API docs](https://aegisomega.com/docs).
+
+`collaborate` returns notes under 39 department headings. With `--live` one model call writes all of them; without it the text comes from templates.
+
+| Setting | Purpose |
+|---------|---------|
+| `AEGIS_API_KEY` or `--key` | Key for the server |
+| `AEGIS_BASE_URL` or `--base` | Server address |
 
 ## License
 

@@ -20,7 +20,7 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 | `aegis-cl-psi/` | Rust CL-Ψ engine — ~7,198 tests, CI-gated ≥6800 | `aegis-cl-psi/deploy/Dockerfile`; CI `ci.yml` |
 | `aegis-runtime/` | Rust Seven-Pillar runtime | CI build+test |
 | `harness/` (`skill_tree.json`) | Python skill harness; `agents/coordinator.py` reads/writes it; baked into vertex image | via vertex |
-| `hub/` | **The storefront.** PayPal checkout → `supabase/functions/verify-paypal` → mints API key | Vercel + Cloud Run |
+| `hub/` | The website. Paid plans are closed, so it has no checkout | Vercel + Cloud Run |
 | `platform-picker/`, `hook-generator/`, `content-calendar/` | The 3 commercial tools; share `packages/shared` (`@shared`); `AccessGate` → hub PayPal | Cloud Run via `deploy.yml` |
 | `packages/shared/` | Shared lib (access, constitutional-ai, inference-router, dashscope, AccessGate) | imported by the 3 tools |
 | `tactical/` | Real 39-dept dashboard wired to bridge `/platform/*` | **no deploy config** (runs vs bridge) |
@@ -29,8 +29,8 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 | `.claude/` hooks + `metacog/` | The live governance loop (session-start, per-prompt chain, pre-commit Gate 8, seal) | local to Claude Code |
 | CI | `ci.yml` (7-scale quorum), `frozen-files`, `osv-scanner`, `hadolint`; `deploy.yml` → Cloud Run | GitHub Actions |
 
-**The one true money path:** `hub` PricingPage → PayPal → `verify-paypal` → API key. Tiers are
-**$48 operator / $498 sovereign + free Explorer** — *not* "$19".
+**Payments:** closed on the website since 2026-12-23, because the public API accepts only the operator's key.
+`supabase/functions/verify-paypal` is still deployed and still issues keys if called directly.
 
 ---
 
@@ -43,7 +43,7 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 - **`terraform/`** — valid GCP IaC, but not automated (deploys go via `gcloud builds submit`).
 - **`backend/`** — complete Express server, no CI/deploy/importer. ⚠ ships a committed `.env.local` (check for leaked secrets).
 - **`agents/`, `paperclip/`, `sovereign-mesh/`, `state/`, `security/`, `alignment/`** — manual-run or doc-only; not in CI/deploy.
-- **`enterprise/`** — React 19 dashboard that builds but is wired nowhere; duplicates studio/hub.
+- ~~`enterprise/`~~ — **removed** (2026-12-22): React 19 dashboard wired nowhere; duplicated studio/hub.
 
 ---
 
@@ -70,7 +70,7 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 - ~~`enterprise/dist/`~~ = **removed** (committed build artifact; `.gitignore` already excludes `dist/`).
 - **root `package.json`** named `aegis-tactical-dashboard` — frontend workspace entry removed; now `backend`-only (still an orphaned identity).
 - ~~`studio/dist/`~~ = **untracked** (committed build artifact removed from git).
-- Dormant scripts: `sync-readme.sh` (CLAUDE.md wrongly claims it's a hook), `check-frontend-build.sh`, `wire-custom-domain.sh`, `auto-gate.py`, `resonance_dashboard.js`, `review-copilot-worktree.ps1` (Windows, hardcoded path).
+- ~~Dormant scripts~~ = **removed** (2026-12-22; no code referenced them): `sync-readme.sh`, `check-frontend-build.sh`, `wire-custom-domain.sh`, `auto-gate.py`, `resonance_dashboard.js`, `review-copilot-worktree.ps1`.
 
 ---
 
@@ -81,7 +81,7 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 | **Payment provider** | **PayPal** (hub) + dead Gumroad (tools) | `DEPLOY.md` says Lemon Squeezy; `CONSTITUTIONAL_DECLARATION.md`/`README.md` say Gumroad $19; `CLAUDE.md` cites a `verify-payment` fn that doesn't exist (it's `verify-paypal`) |
 | **Price** | $48 / $498 + free | docs say "$19 each" |
 | **Deploy target** | Cloud Run (`deploy.yml`) | `CLAUDE.md`/`DEPLOY.md` say Vercel; `vercel.json` builds hub only |
-| **GTM** | $19 tools still build & deploy | `GTM_ENGINEERING_SPEC.md` ordered them killed + Stripe SaaS — never done |
+| **GTM** | $19 tools still build & deploy | `docs/archive/2026-12-22/GTM_ENGINEERING_SPEC.md` ordered them killed + Stripe SaaS — never done |
 | **Region** | europe-west3 | `vertex/serve.py` header says us-central1 |
 | **Frozen SHAs** | `CLAUDE.md` table | `main.tsx` displays different (stale) abbreviated SHAs |
 
@@ -90,9 +90,9 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 ---
 
 ## 6. Why sessions felt slow (not asked, but real)
-The hooks are heavy: `post-write.sh` runs `npm run typecheck` after **every** `.ts` edit;
-`pre-commit-gate.sh` runs full Gate 8 (test+typecheck+build) on **every** `git commit`. On an
-8 GB box that's the likely source of sluggishness.
+The hooks were heavy: `post-write.sh` ran `npm run typecheck` after **every** `.ts` edit and
+`pre-commit-gate.sh` ran full Gate 8 on **every** `git commit`. Both were later unwired and are
+now removed; the Stop hook typechecks only when TypeScript changed.
 
 ---
 

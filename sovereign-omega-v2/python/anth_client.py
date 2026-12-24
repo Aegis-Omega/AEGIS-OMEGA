@@ -63,6 +63,29 @@ def _direct_client():
     return anthropic.Anthropic(api_key=api_key)
 
 
+REFUSAL_FALLBACK_BETA = 'server-side-fallback-2026-07-01'
+# Models that accept server-side `fallbacks` (Haiku has none).
+_FALLBACK_MODEL_PREFIXES = ('claude-fable-5', 'claude-mythos-5', 'claude-opus-5', 'claude-sonnet-5')
+
+
+def create_message(client, **kwargs):
+    """messages.create with server-side refusal fallbacks on the direct API.
+
+    When a safety classifier declines a request (HTTP 200, stop_reason
+    'refusal'), the API re-runs it on a fallback model inside the same call,
+    routed by refusal category. A response only ends in 'refusal' when the
+    whole chain declined, so callers keep their own refusal handling.
+    Vertex AI has no server-side fallbacks, and models outside
+    _FALLBACK_MODEL_PREFIXES do not take the parameter: both get a plain call.
+    """
+    model = str(kwargs.get('model', ''))
+    if is_vertex(client) or not model.startswith(_FALLBACK_MODEL_PREFIXES):
+        return client.messages.create(**kwargs)
+    return client.beta.messages.create(
+        betas=[REFUSAL_FALLBACK_BETA], fallbacks='default', **kwargs
+    )
+
+
 def is_vertex(client) -> bool:
     """True if client is an AnthropicVertex instance."""
     try:

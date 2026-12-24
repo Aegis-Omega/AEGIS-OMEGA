@@ -5,12 +5,12 @@ build-backend = "hatchling.build"
 [project]
 name = "aegis-omega"
 version = "1.0.0"
-description = "AEGIS-Ω Python SDK — governed multi-agent AI with constitutional audit trail"
+description = "Record AI model calls in a tamper-evident file and check claims against evidence"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [{ name = "Tarik Skalić", email = "info@aegisomega.com" }]
-keywords = ["ai", "governance", "audit", "eu-ai-act", "multi-agent", "constitutional"]
+keywords = ["ai", "audit", "receipts", "hash-chain"]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",

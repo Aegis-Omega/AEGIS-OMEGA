@@ -1,0 +1,120 @@
+# Dependabot version updates.
+# Security updates are handled separately by GitHub: they open PRs for alerts
+# as soon as a fix exists, and nothing here limits them.
+# This file adds one monthly batch of minor and patch updates per ecosystem.
+# Major versions are not proposed: each is a breaking change to be planned, and
+# proposing them all at once opened 43 PRs in one go.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directories:
+      - "/"
+      - "/aegis-ccil-verifier"
+      - "/aegisomega-webgpu"
+      - "/cockpit"
+      - "/cockpit/server"
+      - "/content-calendar"
+      - "/hook-generator"
+      - "/hub"
+      - "/packages/shared"
+      - "/platform-picker"
+      - "/sovereign-omega-v2"
+      - "/sovereign-omega-v2/mcp-server"
+      - "/studio"
+      - "/tactical"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: cargo
+    directories:
+      - "/"
+      - "/aegis-cl-psi"
+      - "/aegis-runtime"
+      - "/crates/constitutional-substrate"
+      - "/sovereign-omega-v2"
+      - "/verifiable/cross_language/rust_rechain"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      cargo-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: pip
+    directories:
+      - "/agents"
+      - "/packages/aegis-interface"
+      - "/packages/aegis-py"
+      - "/sovereign-omega-v2"
+      - "/sovereign-omega-v2/python"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      pip-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker
+    directories:
+      - "/aegis-cl-psi/deploy"
+      - "/cockpit"
+      - "/content-calendar"
+      - "/hook-generator"
+      - "/hub"
+      - "/platform-picker"
+      - "/sovereign-omega-v2"
+      - "/studio"
+      - "/vertex"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      docker-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: devcontainers
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      devcontainers-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

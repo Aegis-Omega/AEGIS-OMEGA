@@ -115,7 +115,7 @@ agents:
 
 contradiction_escalation:
   tier_boundary_violation:
-    detected_by: [claude, guardian_hook, tier-check.sh]
+    detected_by: [claude, guardian_hook]
     escalate_to: operator
     action: HALT_AND_REPORT
   frozen_file_access:

@@ -20,46 +20,38 @@ description: >
 
 | Use | Model ID | Config |
 |-----|----------|--------|
-| Swarm (bridge.py) | `claude-opus-4-8` | `AEGIS_SWARM_MODEL` env var |
-| Hub inference-router | `claude-haiku-4-5-20251001` | `VITE_CLAUDE_MODEL` env var |
-| Thinking | adaptive (always-on for Fable 5) | `AEGIS_SWARM_THINKING=false` to opt out |
+| Swarm (bridge.py) | `claude-opus-5-6` | `AEGIS_SWARM_MODEL` env var |
+| Hub inference-router | `claude-haiku-5-5` | `VITE_CLAUDE_MODEL` env var |
+| Thinking | adaptive (always on for Opus/Sonnet 5.6); depth via `output_config.effort` | `AEGIS_SWARM_THINKING` |
 
-**Latest model IDs (do not append date suffixes):**
+**Current model IDs (bare, no date suffix; the same on Vertex AI):**
 
 ```
-claude-fable-5          ← former swarm default (2026-06-10→06-23, since replaced)
-claude-opus-4-8         ← default for AEGIS swarm
-claude-sonnet-4-6       ← balanced cost/quality
-claude-haiku-4-5        ← fast lightweight tasks
+claude-fable-5-2        ← most capable
+claude-opus-5-6         ← default for AEGIS swarm
+claude-sonnet-5-6       ← balanced cost/quality
+claude-haiku-5-5        ← fast lightweight tasks
 ```
 
-**Never use:** `claude-sonnet-4-6-20251114` or any date-suffixed form. Use bare IDs only.
-
-**Mythos 5 facts (Model Documentation Form v1.0, 2026-06-08):** `claude-mythos-5` is
-the same underlying model as `claude-fable-5` with certain cyber/bio classifiers
-disabled per customer use case. Trusted-access program only (Project Glasswing) — no
-open distribution. Both released 2026-06-09. Black-box inference-only; weights never
-available. Input: 1M tokens text + 600 images/request. Model max output 300K tokens
-(API per-request limit remains 128K). EU provider: Anthropic Ireland Limited.
-AEGIS used `claude-fable-5` as swarm default 2026-06-10→06-23 (since replaced by
-`claude-opus-4-8`) — do not request Mythos access in code paths.
+**Rejected with a 400 on these models:** `budget_tokens`, non-default `temperature`/`top_p`/`top_k`,
+forced `tool_choice`, assistant prefill. Opus 5.6 requires 30-day data retention.
 
 ---
 
 ## AEGIS-Specific API Patterns
 
-### Adaptive Thinking (Fable 5 / Opus 4.7+)
+### Adaptive Thinking (Claude 5 family)
 ```python
 # bridge.py / anth_client.py pattern:
 thinking_config = {'type': 'adaptive'} if SWARM_THINKING else None
-# Do NOT use budget_tokens — deprecated on Fable 5 / Opus 4.6+
+# Do NOT use budget_tokens — rejected on the Claude 5 family
 ```
 
 ### Vertex AI vs Direct API (bridge.py auto-detect)
 ```python
 # AEGIS_USE_VERTEX=true  → Vertex AI (Cloud Run, ADC auth)
-# AEGIS_USE_VERTEX=false → direct Anthropic API key
-# (unset)               → auto-detect via google.auth ADC
+# anything else          → direct Anthropic API key
+# (unset)               → direct API key (Vertex is never auto-selected)
 ```
 
 ### Prompt Caching (already wired in bridge.py)
@@ -69,7 +61,7 @@ thinking_config = {'type': 'adaptive'} if SWARM_THINKING else None
 # Do NOT cache per-request dynamic content (objective, mode).
 ```
 
-### Refusal Guard (Fable 5)
+### Refusal Guard 
 ```python
 # After every API call in _swarm_live():
 if response.stop_reason == 'refusal':
@@ -79,11 +71,11 @@ if response.stop_reason == 'refusal':
 
 ---
 
-## Vertex AI Endpoint (Cloud Run production)
+## Vertex AI Endpoint (opt-in only, `AEGIS_USE_VERTEX=true`)
 
 ```
-Model: claude-fable-5 via anthropic.claude-fable-5@20260101 (historical — swarm default 2026-06-10→06-23; current default: claude-opus-4-8)
-Region: eu (europe-west1 multi-region, data residency)
+Model: claude-opus-5-6 (bare ID)
+Region: global or eu
 Project: aegisomegav1
 Auth: Workload Identity (ADC) — no long-lived keys
 ```
@@ -103,14 +95,14 @@ Auth: Workload Identity (ADC) — no long-lived keys
 
 ---
 
-## Token Limits and Costs (cached 2026-06-10)
+## Token Limits and Costs (cached 2026-12-10, first-party API)
 
 | Model | Context | Input $/1M | Output $/1M |
 |-------|---------|------------|-------------|
-| claude-fable-5 | 1M | $5.00 | $25.00 |
-| claude-opus-4-8 | 1M | $5.00 | $25.00 |
-| claude-sonnet-4-6 | 1M | $3.00 | $15.00 |
-| claude-haiku-4-5 | 200K | $1.00 | $5.00 |
+| claude-fable-5-2 | 1M | $8.00 | $40.00 |
+| claude-opus-5-6 | 1M | $4.00 | $20.00 |
+| claude-sonnet-5-6 | 1M | $2.00 | $10.00 |
+| claude-haiku-5-5 (≤100K prompt) | 1M | $0.10 | $0.50 |
 
 **On "unlimited tokens":** Context windows are system constraints. Compaction
 (already active) extends sessions by summarizing prior context — this is the
@@ -120,4 +112,4 @@ through the 39-dept swarm indefinitely, each cycle replenishing the chain.
 
 ---
 
-*Source: Anthropic API docs (2026-06-10) · AEGIS project patterns · T1 reference*
+*Source: Anthropic API docs (2026-12-10) · AEGIS project patterns · T1 reference*
