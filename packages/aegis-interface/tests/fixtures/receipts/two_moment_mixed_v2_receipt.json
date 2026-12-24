@@ -1,0 +1,49 @@
+{
+  "authority_class": "NONE",
+  "checked": {
+    "E_u_ascending": [
+      "5/4",
+      "1"
+    ],
+    "O_u_ascending": [
+      "1"
+    ],
+    "P_s_ascending": [
+      "0",
+      "-1",
+      "1",
+      "-1",
+      "1"
+    ],
+    "analytic_claims": [
+      "Polynomial moment factors alone do not prove a Mellin source is in WeilCompactSmoothGV1",
+      "Mellin integration by parts, explicit formula, universal Weil positivity, and RH remain OPEN"
+    ],
+    "checked_scope": "ALL_COMPLEX_S_BY_POLYNOMIAL_IDENTITY",
+    "claim": "P(0)=P(1)=0 as exact Q[s] identities; unique even/odd quotient",
+    "degree": 4,
+    "proof_rule": "P(s)=s(s-1)[E((s-1/2)^2)+(s-1/2)O((s-1/2)^2)]",
+    "reflection_class": "MIXED",
+    "source_theorem": "Euclidean division by t^2-1/4 + unique even-odd splitting in Q[t]"
+  },
+  "kind": "two_moment_polynomial",
+  "lean_kernel_checked": false,
+  "local_exact_arithmetic_checked": true,
+  "receipt_sha256": "02e9116953a348f4d64e8f4d48afc9deb6c703e8afbf11136491e57eca9a5b5d",
+  "rh_obligations": [
+    "exact-source full Weil explicit-formula identity",
+    "universal Weil positivity for all admissible g",
+    "proof term for the unmodified Mathlib RiemannHypothesis"
+  ],
+  "riemann_hypothesis_proven": false,
+  "schema": "aegis-mira-rh-proof-ir/v1",
+  "statement": {
+    "coefficients_s_ascending": [
+      "0",
+      "-1",
+      "1",
+      "-1",
+      "1"
+    ]
+  }
+}
