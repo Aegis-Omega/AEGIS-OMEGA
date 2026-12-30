@@ -20,7 +20,7 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 | `aegis-cl-psi/` | Rust CL-Ψ engine — ~7,198 tests, CI-gated ≥6800 | `aegis-cl-psi/deploy/Dockerfile`; CI `ci.yml` |
 | `aegis-runtime/` | Rust Seven-Pillar runtime | CI build+test |
 | `harness/` (`skill_tree.json`) | Python skill harness; `agents/coordinator.py` reads/writes it; baked into vertex image | via vertex |
-| `hub/` | **The storefront.** PayPal checkout → `supabase/functions/verify-paypal` → mints API key | Vercel + Cloud Run |
+| `hub/` | The website. Paid plans are closed, so it has no checkout | Vercel + Cloud Run |
 | `platform-picker/`, `hook-generator/`, `content-calendar/` | The 3 commercial tools; share `packages/shared` (`@shared`); `AccessGate` → hub PayPal | Cloud Run via `deploy.yml` |
 | `packages/shared/` | Shared lib (access, constitutional-ai, inference-router, dashscope, AccessGate) | imported by the 3 tools |
 | `tactical/` | Real 39-dept dashboard wired to bridge `/platform/*` | **no deploy config** (runs vs bridge) |
@@ -29,8 +29,8 @@ only tests touch it · **DORMANT** = nothing references it · **BROKEN** = does 
 | `.claude/` hooks + `metacog/` | The live governance loop (session-start, per-prompt chain, pre-commit Gate 8, seal) | local to Claude Code |
 | CI | `ci.yml` (7-scale quorum), `frozen-files`, `osv-scanner`, `hadolint`; `deploy.yml` → Cloud Run | GitHub Actions |
 
-**The one true money path:** `hub` PricingPage → PayPal → `verify-paypal` → API key. Tiers are
-**$48 operator / $498 sovereign + free Explorer** — *not* "$19".
+**Payments:** closed on the website since 2026-12-23, because the public API accepts only the operator's key.
+`supabase/functions/verify-paypal` is still deployed and still issues keys if called directly.
 
 ---
 

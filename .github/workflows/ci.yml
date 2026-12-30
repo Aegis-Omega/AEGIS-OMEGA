@@ -50,6 +50,12 @@ jobs:
           cache: npm
           cache-dependency-path: sovereign-omega-v2/package-lock.json
 
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
       - name: Install (scripts only — no build)
         run: cd sovereign-omega-v2 && npm ci --ignore-scripts
 
@@ -77,6 +83,13 @@ jobs:
       gates_passed: ${{ steps.run.outputs.passed }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Use writable Rust directories on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "RUSTUP_HOME=$RUNNER_TEMP/rustup" >> "$GITHUB_ENV"
+            echo "CARGO_HOME=$RUNNER_TEMP/cargo" >> "$GITHUB_ENV"
+          fi
+
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
@@ -110,6 +123,13 @@ jobs:
     needs: membrane
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Use writable Rust directories on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "RUSTUP_HOME=$RUNNER_TEMP/rustup" >> "$GITHUB_ENV"
+            echo "CARGO_HOME=$RUNNER_TEMP/cargo" >> "$GITHUB_ENV"
+          fi
+
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
         with:
@@ -135,6 +155,12 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: sovereign-omega-v2/package-lock.json
+
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
 
       - run: npm ci
 
@@ -221,6 +247,12 @@ jobs:
           node-version: '20'
           cache: npm
           cache-dependency-path: sovereign-omega-v2/package-lock.json
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
       - run: npm ci
       - name: Coverage with regression-floor thresholds
         run: npm run test:coverage
@@ -233,6 +265,13 @@ jobs:
     continue-on-error: true
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Use writable Rust directories on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "RUSTUP_HOME=$RUNNER_TEMP/rustup" >> "$GITHUB_ENV"
+            echo "CARGO_HOME=$RUNNER_TEMP/cargo" >> "$GITHUB_ENV"
+          fi
+
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
           components: llvm-tools-preview
@@ -264,27 +303,35 @@ jobs:
           cache: npm
           cache-dependency-path: studio/package-lock.json
 
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
       - name: Build studio
         run: cd studio && npm ci && npm run build
 
 # ── FIELD — Creator Toolkit (4 products, fully parallel) ─────────────────────
-  toolkit:
-    name: ⊞ FIELD · ${{ matrix.product }} [T2]
+  toolkit-hub:
+    name: ⊞ FIELD · hub [T2]
     runs-on: ubuntu-latest
     needs: gate8
-    strategy:
-      fail-fast: false
-      matrix:
-        product: [hub, cockpit, platform-picker, hook-generator, content-calendar, tactical]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '20'
           cache: npm
-          cache-dependency-path: ${{ matrix.product }}/package-lock.json
+          cache-dependency-path: hub/package-lock.json
 
-      - name: Build ${{ matrix.product }}
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build hub
         run: |
           # Products that import @shared compile packages/shared/*.tsx via tsc
           # project paths; tsc resolves react/lucide-react from packages/shared's
@@ -292,16 +339,172 @@ jobs:
           if [ -f packages/shared/package-lock.json ]; then
             (cd packages/shared && npm ci)
           fi
-          cd "${{ matrix.product }}"
+          cd "hub"
           npm ci
           npm run build
-          echo "✓ ${{ matrix.product }} production build complete"
+          echo "✓ hub production build complete"
+
+  toolkit-cockpit:
+    name: ⊞ FIELD · cockpit [T2]
+    runs-on: ubuntu-latest
+    needs: gate8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: cockpit/package-lock.json
+
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build cockpit
+        run: |
+          # Products that import @shared compile packages/shared/*.tsx via tsc
+          # project paths; tsc resolves react/lucide-react from packages/shared's
+          # own node_modules, so install them before building.
+          if [ -f packages/shared/package-lock.json ]; then
+            (cd packages/shared && npm ci)
+          fi
+          cd "cockpit"
+          npm ci
+          npm run build
+          echo "✓ cockpit production build complete"
+
+  toolkit-platform-picker:
+    name: ⊞ FIELD · platform-picker [T2]
+    runs-on: ubuntu-latest
+    needs: gate8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: platform-picker/package-lock.json
+
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build platform-picker
+        run: |
+          # Products that import @shared compile packages/shared/*.tsx via tsc
+          # project paths; tsc resolves react/lucide-react from packages/shared's
+          # own node_modules, so install them before building.
+          if [ -f packages/shared/package-lock.json ]; then
+            (cd packages/shared && npm ci)
+          fi
+          cd "platform-picker"
+          npm ci
+          npm run build
+          echo "✓ platform-picker production build complete"
+
+  toolkit-hook-generator:
+    name: ⊞ FIELD · hook-generator [T2]
+    runs-on: ubuntu-latest
+    needs: gate8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: hook-generator/package-lock.json
+
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build hook-generator
+        run: |
+          # Products that import @shared compile packages/shared/*.tsx via tsc
+          # project paths; tsc resolves react/lucide-react from packages/shared's
+          # own node_modules, so install them before building.
+          if [ -f packages/shared/package-lock.json ]; then
+            (cd packages/shared && npm ci)
+          fi
+          cd "hook-generator"
+          npm ci
+          npm run build
+          echo "✓ hook-generator production build complete"
+
+  toolkit-content-calendar:
+    name: ⊞ FIELD · content-calendar [T2]
+    runs-on: ubuntu-latest
+    needs: gate8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: content-calendar/package-lock.json
+
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build content-calendar
+        run: |
+          # Products that import @shared compile packages/shared/*.tsx via tsc
+          # project paths; tsc resolves react/lucide-react from packages/shared's
+          # own node_modules, so install them before building.
+          if [ -f packages/shared/package-lock.json ]; then
+            (cd packages/shared && npm ci)
+          fi
+          cd "content-calendar"
+          npm ci
+          npm run build
+          echo "✓ content-calendar production build complete"
+
+  toolkit-tactical:
+    name: ⊞ FIELD · tactical [T2]
+    runs-on: ubuntu-latest
+    needs: gate8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: tactical/package-lock.json
+
+      - name: Use a writable npm cache on CircleCI
+        run: |
+          if [ "$HOME" = /home/circleci ]; then
+            echo "npm_config_cache=$RUNNER_TEMP/npm-cache" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build tactical
+        run: |
+          # Products that import @shared compile packages/shared/*.tsx via tsc
+          # project paths; tsc resolves react/lucide-react from packages/shared's
+          # own node_modules, so install them before building.
+          if [ -f packages/shared/package-lock.json ]; then
+            (cd packages/shared && npm ci)
+          fi
+          cd "tactical"
+          npm ci
+          npm run build
+          echo "✓ tactical production build complete"
+
 
 # ── BFT CEREMONY — Quorum assertion + martingale verdict ─────────────────────
   ceremony:
     name: ⊛ CEREMONY · BFT Quorum + Martingale Verdict [T1]
     runs-on: ubuntu-latest
-    needs: [membrane, cl-psi, runtime, gate8, studio, toolkit]
+    needs: [membrane, cl-psi, runtime, gate8, studio, toolkit-hub, toolkit-cockpit, toolkit-platform-picker, toolkit-hook-generator, toolkit-content-calendar, toolkit-tactical]
     if: always()
     steps:
       - name: Assert 1/φ quorum and issue constitutional verdict
@@ -311,7 +514,7 @@ jobs:
           R_RUNTIME:   ${{ needs.runtime.result }}
           R_GATE8:     ${{ needs.gate8.result }}
           R_STUDIO:    ${{ needs.studio.result }}
-          R_TOOLKIT:   ${{ needs.toolkit.result }}
+          TOOLKIT_RESULTS: "${{ needs.toolkit-hub.result }} ${{ needs.toolkit-cockpit.result }} ${{ needs.toolkit-platform-picker.result }} ${{ needs.toolkit-hook-generator.result }} ${{ needs.toolkit-content-calendar.result }} ${{ needs.toolkit-tactical.result }}"
           T0_VERDICT:  ${{ needs.membrane.outputs.t0_verdict }}
           CORRUPT:     ${{ needs.membrane.outputs.corruption_count }}
           CL_PSI_GATES: ${{ needs.cl-psi.outputs.gates_passed }}
@@ -329,6 +532,12 @@ jobs:
           # cancel-in-progress:true means a newer push may have superseded this
           # run mid-flight.  A cancelled upstream job is not a constitutional
           # failure — the active run's ceremony is the authoritative verdict.
+          R_TOOLKIT=success
+          for r in $TOOLKIT_RESULTS; do
+            if [[ "$r" == "failure" ]]; then R_TOOLKIT=failure; break; fi
+            if [[ "$r" != "success" ]]; then R_TOOLKIT="$r"; fi
+          done
+
           CANCELLED=0
           for r in "$R_MEMBRANE" "$R_CL_PSI" "$R_RUNTIME" "$R_GATE8" "$R_STUDIO" "$R_TOOLKIT"; do
             [[ "$r" == "cancelled" ]] && CANCELLED=$((CANCELLED+1))

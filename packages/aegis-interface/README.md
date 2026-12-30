@@ -93,7 +93,7 @@ evolutions.
 python -m aegis_interface.cli evolve --from wit/skill_snapshot.wit \
     --to wit/skill_snapshot_v2.wit --out cert.json
 
-# multi-agent consensus (φ = verified obligations / total; quorum = 1/φ)
+# multi-agent consensus (each obligation needs a 1/φ quorum of agents)
 python -m aegis_interface.cli consensus --proposed wit/skill_snapshot_v2.wit \
     --agents a.wit b.wit c.wit
 
@@ -119,9 +119,8 @@ python -m aegis_interface.cli evolve-codegen --from v1.wit --to v2.wit \
   transformation; `compose` witnesses that the direct evolution is at least as
   compatible as a composed path (a path can be stricter when steps cancel).
 - **Consensus over obligations, not votes (§3).** Agents independently
-  re-derive and discharge obligations against their *own* local schema; the
-  φ ratio is verified-obligations / total, gated at the constitutional 1/φ
-  quorum. A thousand agreeing agents do not help if a critical obligation
+  re-derive and discharge obligations against their *own* local schema; every
+  obligation must be verified by a 1/φ quorum of agents on its own. A thousand agreeing agents do not help if a critical obligation
   stays unverified.
 
 ### Evolution honesty boundary

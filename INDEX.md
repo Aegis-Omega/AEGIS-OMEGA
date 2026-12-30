@@ -125,12 +125,10 @@
 
 ---
 
-## Skills (key entries — full list: 58 skills in sovereign-omega-v2/.claude/skills/)
+## Skills (key entries — full list: 48 skills in sovereign-omega-v2/.claude/skills/)
 
 | Skill | Invocation trigger |
 |-------|--------------------|
-| `automaton-workflow` | Workflow, hooks, routines, automaton review |
-| `autopoiesis` | Self-organization, consciousness, autopoietic properties |
 | `brainstorming` | New feature design — hard gate before implementation |
 | `constitutional-law` | Root law, replay sovereignty, ontology admission |
 | `constitutional-audit` | Pre-commit/deploy health check |
@@ -139,7 +137,6 @@
 | `gate-pair` | Executing two gates in sequence |
 | `metacognition` | 7-layer cognitive protocol |
 | `morning-audit` | Session start verification |
-| `mythos-bootstrap` | 6-stage MYTHOS pipeline enforcement |
 | `replay-sovereignty` | Cross-platform determinism proof |
 | `stop-slop` | Prose quality gate — invoke before writing any artifact |
 | `zoom-out` | Status overview, gate progress, next steps |

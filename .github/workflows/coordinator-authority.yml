@@ -39,3 +39,6 @@ jobs:
 
       - name: Run coordinator fail-closed tests
         run: pytest -q sovereign-omega-v2/python/tests/test_coordinator_authority.py
+
+      - name: Run arbitration gate and scorer parity tests
+        run: python -m pytest -q agents/tests
