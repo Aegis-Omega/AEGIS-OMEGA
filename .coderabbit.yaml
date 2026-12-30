@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+
+reviews:
+  profile: "assertive"
+  request_changes_workflow: false
+  high_level_summary: true
+  poem: false
+  collapse_walkthrough: false
+  changed_files_summary: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - "main"
+  path_filters:
+    - "!**/node_modules/**"
+    - "!**/dist/**"
+    - "!**/target/**"
+    - "!**/*.lock"
+    - "!**/package-lock.json"
+    - "!**/Cargo.lock"
+  path_instructions:
+    - path: "sovereign-omega-v2/python/{gate,dna,router}.py"
+      instructions: >-
+        CONSTITUTIONALLY FROZEN files. Any modification is a P0 blocker unless
+        explicitly approved by the operator. Flag immediately.
+    - path: ".claude.json"
+      instructions: >-
+        Generated cognitive manifest. Never hand-edit. Verify provenance
+        parent_state_hash equals origin/main state_hash and skills_root_hash
+        matches scripts/build-cognitive-manifest.py --check.
+    - path: "skill-hashes.sha256"
+      instructions: >-
+        Generated manifest file. Verify it was regenerated via
+        scripts/build-cognitive-manifest.py, never edited manually.
+    - path: ".github/workflows/**"
+      instructions: >-
+        Enforce CI/CD & DevOps invariants: commit-SHA pinning on `uses:`,
+        minimal top-level `permissions:`, no inline `${{ github.event.* }}`
+        interpolation inside `run:` (bind untrusted inputs to `env:`), no
+        `push:` auto-deploy trigger in `deploy*.yml` (GCP billing guard), no
+        `AEGIS_USE_VERTEX: "true"` default, and strict allow-listing of
+        `workflow_dispatch` inputs.
+    - path: ".agents/**"
+      instructions: >-
+        Antigravity workspace config. Ensure `.agents/skills.json` uses
+        workspace-relative paths, no new `SKILL.md` is added without regenerating
+        `.claude.json`, and hooks avoid exponential-backtracking regexes (ReDoS).
+    - path: "sovereign-omega-v2/src/**"
+      instructions: >-
+        Check TypeScript determinism invariants: no `Date.now()` outside
+        `src/event/uuid.ts`, no `Set`/`Map` in `ProjectionState`, integrity
+        hashing only via `canonicalizeJCS` (RFC 8785 -> SHA-256), `deepFreeze`
+        on constructed state, `.js` import suffixes, and Bernstein bounds.
+    - path: "{aegis-cl-psi,aegis-runtime}/**"
+      instructions: >-
+        Check Rust determinism invariants: `BTreeMap`/`BTreeSet` only (no
+        `HashMap`/`HashSet`), big-endian `to_be_bytes()` in hash inputs,
+        `f64` hashed via `to_bits().to_be_bytes()`, saturating arithmetic, and
+        never recommend `cargo test --all-features` (hip/rocblas need ROCm).
+    - path: "{sovereign-omega-v2/python,vertex,agents}/**"
+      instructions: >-
+        No `time.time()` in determinism-critical paths, `corruption_count == 0`,
+        and `AEGIS_USE_VERTEX` must remain opt-in only (`ANTHROPIC_API_KEY` is
+        default; auto-enabling Vertex caused unintended GCP billing).
+    - path: "{supabase/functions,hub}/**"
+      instructions: >-
+        Verify payment tokens are minted server-side only (never client-side)
+        and `SUPABASE_SERVICE_ROLE_KEY` is never exposed to client code.
+    - path: "{**/Dockerfile*,cloudbuild*.yaml,docker-compose*.yml,terraform/**}"
+      instructions: >-
+        Check container/IaC security: pinned base images where applicable, no
+        hardcoded secrets or `.env` copies, non-root runtime user, and minimal
+        exposed surface.
+  tools:
+    github-checks:
+      enabled: true
+      timeout_ms: 90000
+
+chat:
+  auto_reply: true
