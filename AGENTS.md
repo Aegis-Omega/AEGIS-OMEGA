@@ -39,9 +39,12 @@ for d in "${CLAUDE_PROJECT_DIR:-}" "$PWD" /home/user/AEGIS-OMEGA /workspace/AEGI
 - Never write to `main` directly, never force-push, never rewrite history. Work on an
   explicit branch; check its head before every push and verify the remote head after.
 - Push one explicit non-main branch: `git push -u origin <branch>`. The authority guard
-  (`scripts/claude-authority-guard.py`) is being narrowed to allow exactly that in #847;
-  until it lands it denies every shell push. Never bypass it; if it blocks you, hand the
-  operator a `git format-patch` file.
+  (`scripts/claude-authority-guard.py`) allows exactly that. Never bypass it; if it blocks
+  you, hand the operator a `git format-patch` file.
+- Frozen: `sovereign-omega-v2/python/gate.py`, `dna.py`, `router.py`. Never commit `.env`
+  files or secrets.
+- Gate before a commit that touches TypeScript:
+  `cd sovereign-omega-v2 && npm run test && npm run typecheck && npm run build`.
 
 ## Driving a PR to main without waiting
 
@@ -63,10 +66,6 @@ Still reserved for the operator's explicit word: the frozen files above, secrets
 `.env`, billing and spending, branch protection and required-check sets, the authority
 guard and the `.claude/` permission and hook settings, deploys to production, and any PR another
 person or agent opened.
-- Frozen: `sovereign-omega-v2/python/gate.py`, `dna.py`, `router.py`. Never commit `.env`
-  files or secrets.
-- Gate before a commit that touches TypeScript:
-  `cd sovereign-omega-v2 && npm run test && npm run typecheck && npm run build`.
 
 ## CI and limits
 

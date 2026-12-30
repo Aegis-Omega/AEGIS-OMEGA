@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from pathlib import Path
 from unittest import TestCase, main
@@ -54,6 +55,35 @@ class ClaudeAuthorityConfigurationTests(TestCase):
             self.assertIn(f"{operation}(skill-hashes.sha256)", root_deny)
             self.assertIn(f"{operation}(../.claude.json)", sovereign_deny)
             self.assertIn(f"{operation}(../skill-hashes.sha256)", sovereign_deny)
+
+
+class FrozenFileHookTests(TestCase):
+    def test_registered_write_hooks_deny_frozen_files(self) -> None:
+        for path, project in ((ROOT_SETTINGS, REPO_ROOT), (SOVEREIGN_SETTINGS, SOVEREIGN_SETTINGS.parents[1])):
+            command = next(
+                hook["command"]
+                for entry in load_settings(path)["hooks"]["PreToolUse"]
+                if "Edit" in entry["matcher"].split("|") and "Write" in entry["matcher"].split("|")
+                for hook in entry["hooks"]
+            )
+            for name, denied in (("gate.py", True), ("dna.py", True), ("router.py", True), ("bridge.py", False)):
+                with self.subTest(settings=str(path.relative_to(REPO_ROOT)), file=name):
+                    target = REPO_ROOT / "sovereign-omega-v2/python" / name
+                    proc = subprocess.run(
+                        ["bash", "-c", command],
+                        input=json.dumps({"tool_name": "Edit", "tool_input": {"file_path": str(target)}}),
+                        env={**os.environ, "CLAUDE_PROJECT_DIR": str(project)},
+                        text=True, capture_output=True, check=True,
+                    )
+                    self.assertEqual('"deny"' in proc.stdout, denied, proc.stdout)
+
+    def test_no_file_deny_rule_uses_only_the_write_form(self) -> None:
+        # Claude Code ignores Write(path) rules; only Edit(path) covers every editing tool.
+        for path in (ROOT_SETTINGS, SOVEREIGN_SETTINGS):
+            deny = load_settings(path)["permissions"]["deny"]
+            for rule in deny:
+                if rule.startswith("Write("):
+                    self.assertIn(rule.replace("Write(", "Edit(", 1), deny)
 
 
 class ClaudeAuthorityGuardBehaviorTests(TestCase):

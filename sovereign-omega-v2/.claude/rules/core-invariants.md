@@ -1,5 +1,14 @@
+---
+paths:
+  - "src/core/**"
+  - "sovereign-omega-v2/src/core/**"
+  - "src/event/**"
+  - "sovereign-omega-v2/src/event/**"
+  - "src/gate/**"
+  - "sovereign-omega-v2/src/gate/**"
+---
+
 # Core Determinism Invariants
-## Applied to: src/core/**, src/event/**, src/gate/**
 ## Epistemic Tier: T0
 
 These rules are active for all files under src/core/, src/event/, and src/gate/.

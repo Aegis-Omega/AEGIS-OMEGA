@@ -58,7 +58,7 @@ This is competency accumulation, NOT cognition emergence.
 
 ## φ-Holographic Compute — Physics Correspondence (T3/T4, quarantined 2026-06-25)
 
-Source: `docs/PHI_HOLOGRAPHIC_COMPUTE.md`. The document's **engineering** content is admitted
+Source: `docs/archive/2026-12-23/PHI_HOLOGRAPHIC_COMPUTE.md`. The document's **engineering** content is admitted
 at T2 (see `docs/CORPUS_MINDMAP.md` Batch 2026-06-25): the branchless WGSL Fibonacci step with
 an inline det(Mⁿ)=±1 integrity check, self-flagging decohered agents, and Gates 604/605 at the
 61%≈φ coherence threshold. That part is concrete and falsifiable and may be implemented.

@@ -30,12 +30,14 @@ import asyncio
 import hashlib
 import json
 import os
+import shlex
+import subprocess
 import time
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, AsyncIterator
+from typing import Callable
 
 import httpx
 import redis.asyncio as aioredis
@@ -48,7 +50,7 @@ _ROOT = os.path.dirname(os.path.abspath(__file__))
 _REPO_ROOT = os.path.dirname(_ROOT)
 PROXY_URL = os.environ.get("PROXY_URL", "http://localhost:8080")
 REDIS_URL = os.environ.get("REDIS_URL", "redis://localhost:6379")
-DEFAULT_MODEL = os.environ.get("AEGIS_DEFAULT_MODEL", "claude-opus-4-8")
+DEFAULT_MODEL = os.environ.get("AEGIS_DEFAULT_MODEL", "claude-opus-5-6")
 VERTEX_PROJECT = os.environ.get("VERTEX_PROJECT_ID", "aegisomegav1")
 VERTEX_REGION = os.environ.get("VERTEX_REGION", "us-east5")
 EVENTBUS_CHANNEL = "aegis:events"
@@ -232,6 +234,8 @@ class AgentTask:
     conversation_history: list[dict] = field(default_factory=list)
     max_ralph_cycles: int = 5
     backend: BackendType = field(default_factory=lambda: ACTIVE_BACKEND)
+    # Answers "was the job done?" from the output. Without it a run is unverified.
+    outcome_check: Callable[[str], bool] | None = None
 
 
 @dataclass
@@ -243,6 +247,7 @@ class AgentResult:
     ralph_cycles: int
     duration_ms: int
     is_valid: bool
+    outcome_verified: bool | None = None  # None = nobody checked the outcome
 
 
 # ── Phase 2: Skill Router — probabilistic competency-backed routing ───────────
@@ -521,7 +526,7 @@ class VertexClient:
         dept_id: str,
         messages: list[dict],
         system: str,
-        model: str = "claude-opus-4-8@001",
+        model: str = "claude-opus-5-6",
         max_tokens: int = 8192,
     ) -> dict:
         loop = asyncio.get_event_loop()
@@ -659,11 +664,24 @@ async def _ralph_cycle(
     return output_text, governance
 
 
+def _verified_outcome(task: AgentTask, output: str, governance: dict) -> bool | None:
+    """True/False only when something checked the work; None when nothing did."""
+    if not governance.get("is_valid", True):
+        return False
+    if task.outcome_check is None:
+        return None
+    try:
+        return bool(task.outcome_check(output))
+    except Exception as exc:  # noqa: BLE001 — a broken check proves nothing either way
+        print(f"[coordinator] outcome check failed to run: {type(exc).__name__}: {exc}")
+        return None
+
+
 async def run_agent(task: AgentTask) -> AgentResult:
     """Run an agent through RALPH loops until completion or max_cycles.
 
     Phase 2: emits SKILL_VALIDATED / SKILL_DEGRADED events back to skill_tree.json
-    after each execution, closing the evidence loop for probabilistic competency modeling.
+    after each execution whose outcome was checked, closing the evidence loop for probabilistic competency modeling.
     """
     defs = _load_agent_defs()
     agent_def = defs["agents"][task.role.value]
@@ -696,7 +714,6 @@ async def run_agent(task: AgentTask) -> AgentResult:
     final_output = ""
     final_governance: dict = {}
     cycles = 0
-    succeeded = False
 
     try:
         for cycle in range(task.max_ralph_cycles):
@@ -707,7 +724,6 @@ async def run_agent(task: AgentTask) -> AgentResult:
 
             # Terminal condition: agent declared harmonization complete
             if "HARMONIZE_COMPLETE" in output or cycle == task.max_ralph_cycles - 1:
-                succeeded = governance.get("is_valid", True) and "ERROR" not in output[:200]
                 break
 
     finally:
@@ -715,6 +731,7 @@ async def run_agent(task: AgentTask) -> AgentResult:
         await redis_conn.aclose()
 
     duration_ms = int((time.time() - t_start) * 1000)
+    outcome = _verified_outcome(task, final_output, final_governance)
     result = AgentResult(
         task_id=task.task_id,
         role=task.role,
@@ -723,18 +740,23 @@ async def run_agent(task: AgentTask) -> AgentResult:
         ralph_cycles=cycles,
         duration_ms=duration_ms,
         is_valid=final_governance.get("is_valid", True),
+        outcome_verified=outcome,
     )
+
+    # An unchecked run is not evidence: it must not count for or against a skill.
+    if outcome is None:
+        return result
 
     # Phase 2: emit skill events for all capabilities declared by this agent
     capabilities: list[str] = agent_def.get("capabilities", [])
     for cap in capabilities:
-        _skill_router.emit_skill_event(cap, success=succeeded)
+        _skill_router.emit_skill_event(cap, success=outcome)
 
     # Evolution: record this run in the hash-chained AdaptiveLineage and, when an
     # agent's skills cross the promotion threshold, the engine earns it a TIER_PROMOTION.
     # Guarded — evolution is observational metabolism and must never break a run.
     if agent_def.get("evolving"):
-        _record_evolution(task.role.value, capabilities, succeeded)
+        _record_evolution(task.role.value, capabilities, outcome)
 
     return result
 
@@ -919,7 +941,14 @@ def _event_to_instruction(event_type: str, payload: dict, role: AgentRole) -> st
 
 # ── CLI ───────────────────────────────────────────────────────────────────────
 
-async def _cli_run(role: str, task: str, cycles: int, backend: BackendType | None = None) -> None:
+def _command_check(command: str) -> Callable[[str], bool]:
+    """Operator-written command; agent output goes to stdin, exit code 0 = done."""
+    argv = shlex.split(command)
+    return lambda output: subprocess.run(argv, input=output, text=True, timeout=600).returncode == 0
+
+
+async def _cli_run(role: str, task: str, cycles: int, backend: BackendType | None = None,
+                   check: str | None = None) -> None:
     agent_role = AgentRole(role)
     task_id = str(uuid.uuid4())
     agent_task = AgentTask(
@@ -928,6 +957,7 @@ async def _cli_run(role: str, task: str, cycles: int, backend: BackendType | Non
         instruction=task,
         max_ralph_cycles=cycles,
         backend=backend or ACTIVE_BACKEND,
+        outcome_check=_command_check(check) if check else None,
     )
     print(f"[coordinator] Running {role.upper()} agent — task_id={task_id[:8]}")
     print(f"[coordinator] Task: {task}")
@@ -940,6 +970,7 @@ async def _cli_run(role: str, task: str, cycles: int, backend: BackendType | Non
     print(f"[coordinator] DONE  cycles={result.ralph_cycles}  duration={result.duration_ms}ms")
     print(f"[coordinator] Chain: is_valid={result.is_valid}  "
           f"chain_length={result.governance.get('chain_length', 'n/a')}")
+    print(f"[coordinator] Outcome verified: {result.outcome_verified}")
     print(f"\n{result.output}")
 
 
@@ -961,6 +992,7 @@ def main() -> None:
     run_p.add_argument("--role", required=True, choices=[r.value for r in AgentRole])
     run_p.add_argument("--task", required=True, help="Task instruction")
     run_p.add_argument("--cycles", type=int, default=3, help="Max RALPH cycles")
+    run_p.add_argument("--check", help="Command that verifies the outcome (output on stdin, exit 0 = done)")
 
     disp_p = sub.add_parser("dispatch", help="Dispatch an event to agents")
     disp_p.add_argument("--event", required=True, help="Event type")
@@ -977,7 +1009,7 @@ def main() -> None:
 
     if args.command == "run":
         backend_override = BackendType(args.backend) if getattr(args, "backend", None) else None
-        asyncio.run(_cli_run(args.role, args.task, args.cycles, backend_override))
+        asyncio.run(_cli_run(args.role, args.task, args.cycles, backend_override, args.check))
     elif args.command == "dispatch":
         asyncio.run(_cli_dispatch(args.event, args.payload))
     elif args.command == "list":

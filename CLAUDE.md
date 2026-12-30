@@ -1,7 +1,8 @@
 # CLAUDE.md
 
-Read `AGENTS.md` first (operator, rules, priorities). This page holds only what an agent
-needs to change code here. `REPO_MAP.md` says what is wired, tested-only or dead;
+@AGENTS.md
+
+This page holds only what an agent needs to change code here. `REPO_MAP.md` says what is wired, tested-only or dead;
 `WORKFLOW.md` is the operating loop. Anything in `docs/archive/` is history, not
 instruction (the previous long version of this file is `docs/archive/2026-12-22/CLAUDE.full.md`).
 

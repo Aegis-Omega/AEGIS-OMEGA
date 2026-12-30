@@ -2,7 +2,7 @@
 
 Commands:
   status                          Check platform health
-  collaborate <objective>         Synchronous 39-dept swarm
+  collaborate <objective>         Get notes on a business objective under 39 department headings
   execute <objective>             Async execution with live SSE stream
   get <execution_id>              Fetch a completed execution by ID
   delete <execution_id>           Remove a stored execution
@@ -192,7 +192,7 @@ def _cmd_delete(client: AegisClient, args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="aegis",
-        description="AEGIS-Ω CLI — governed multi-agent AI with constitutional audit trail",
+        description="Record and check AI model calls, and talk to an AEGIS server",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--key",     metavar="API_KEY", help="API key (default: $AEGIS_API_KEY)")
@@ -204,7 +204,7 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="Check platform health (no auth required)")
 
-    p_collab = sub.add_parser("collaborate", help="Synchronous 39-dept swarm")
+    p_collab = sub.add_parser("collaborate", help="Get notes on a business objective under 39 department headings")
     p_collab.add_argument("objective", nargs="+", help="Business objective (e.g. 'Enter EU fintech Q4 2026')")
     p_collab.add_argument("--mode", default="analysis", choices=["revenue","analysis","gtm","retention","competitive","technical","regulatory","fundraising"])
     p_collab.add_argument("--live", action="store_true", help="Live Claude inference (uses run credits)")

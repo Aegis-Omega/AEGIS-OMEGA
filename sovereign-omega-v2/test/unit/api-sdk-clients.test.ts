@@ -213,11 +213,12 @@ describe('ConstitutionalClaudeClient.think', () => {
     expect(res.response_text).toBe('Thinking output')
   })
 
-  it('passes thinking budget to messages.create', async () => {
+  it('passes adaptive thinking and effort to messages.create', async () => {
     const client = new ConstitutionalClaudeClient('test-key')
-    await client.think([{ role: 'user', content: 'q' }], 'claude-sonnet-4-6', 5000, 10000)
-    const args = mocks.messagesCreate.mock.calls[0]![0] as { thinking?: { budget_tokens: number } }
-    expect(args.thinking?.budget_tokens).toBe(5000)
+    await client.think([{ role: 'user', content: 'q' }], 'claude-sonnet-5-6', 'medium', 10000)
+    const args = mocks.messagesCreate.mock.calls[0]![0] as { thinking?: { type: string }; output_config?: { effort: string } }
+    expect(args.thinking).toEqual({ type: 'adaptive' })
+    expect(args.output_config).toEqual({ effort: 'medium' })
   })
 })
 

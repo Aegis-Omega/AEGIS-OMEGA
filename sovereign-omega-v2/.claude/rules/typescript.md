@@ -1,5 +1,12 @@
+---
+paths:
+  - "src/**/*.ts"
+  - "sovereign-omega-v2/src/**/*.ts"
+  - "test/**/*.ts"
+  - "sovereign-omega-v2/test/**/*.ts"
+---
+
 # TypeScript Rules
-## Applied to: src/**/*.ts, test/**/*.ts
 ## Epistemic Tier: T0
 
 All TypeScript code in this project uses strict mode with exactOptionalPropertyTypes
