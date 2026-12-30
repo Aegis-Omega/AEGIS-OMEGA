@@ -1,0 +1,27 @@
+{
+  "entries": [
+    {
+      "path": "sovereign-omega-v2/.claude/skills",
+      "include_only": [
+        "frozen-file-check",
+        "gate-execution",
+        "constitutional-audit",
+        "replay-sovereignty",
+        "tier-classification",
+        "ship",
+        "morning-audit",
+        "evening-seal",
+        "verification-before-completion",
+        "systematic-debugging",
+        "tdd",
+        "security-scan"
+      ]
+    },
+    {
+      "path": ".claude/skills",
+      "include_only": [
+        "run-aegis"
+      ]
+    }
+  ]
+}

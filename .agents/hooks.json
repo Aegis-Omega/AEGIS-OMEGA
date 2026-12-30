@@ -1,0 +1,17 @@
+{
+  "aegis-safety-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "write_to_file|replace_file_content|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ./hooks/aegis-guard.py",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
