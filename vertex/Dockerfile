@@ -2,7 +2,7 @@
 # IMPORTANT: build context is the REPOSITORY ROOT (not vertex/), because the
 # platform endpoints import the `agents` package and read `harness/skill_tree.json`.
 # Build with:  docker build -f vertex/Dockerfile -t <img> .
-FROM python:3.12-slim
+FROM python:3.15-slim
 
 WORKDIR /app
 
